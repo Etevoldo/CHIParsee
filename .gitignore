@@ -9,6 +9,9 @@ chiparsee
 lessons
 # test roms from Timendus/chip8-test-suite
 tests
+# games
+games
+hires
 
 # library specific
 lib/*
