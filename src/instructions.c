@@ -62,6 +62,49 @@ static char myRand(void)
     return state >> 24;
 }
 
+void op_0000(Regs *regs, IO *io, Quirks quirks, const int other_types,
+    const int instruc)
+{
+    const u8 n = (instruc & 0x000F);      // 4th nibble, 4 bit number
+    if (other_types == 0x0E0) {
+        clear_display(io->display);
+    }
+    else if (other_types == 0x00EE) {
+        regs->pc = stackPop(&(regs->stack));
+    }
+    else if (other_types == 0x00FE) {
+        clear_display(io->display);
+        regs->is_extended_mode = false;
+    }
+    else if (other_types == 0x00FD) {
+        exit(EXIT_SUCCESS);
+    }
+    else if (other_types == 0x00FF) {
+        clear_display(io->display);
+        regs->is_extended_mode = true;
+    }
+    else if ((instruc & 0x00F0) == 0x00C0) {
+        if (n == 0) exit(EXIT_SUCCESS); //scroll
+
+        if (regs->is_extended_mode || !quirks.is_logical_scroll) {
+            scroll_down(io->display, n);
+        }
+        else scroll_down(io->display, n * 2);
+    }
+    else if (other_types == 0x00FB) { //scroll right
+        if (regs->is_extended_mode || !quirks.is_logical_scroll) {
+            scroll_right(io->display, 4);
+        }
+        else scroll_right(io->display, 8);
+    }
+    else if (other_types == 0x00FC) { //scroll left
+        if (regs->is_extended_mode || !quirks.is_logical_scroll) {
+            scroll_left(io->display, 4);
+        }
+        else scroll_left(io->display, 8);
+    }
+}
+
 void FDE(Regs *regs, IO *io, Quirks quirks)
 {
     // dirty uneffective OOB checker
@@ -89,44 +132,7 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
     // execute
     switch (type) {
     case 0x0000:
-        // TODO
-        if (other_types == 0x0E0) {
-            clear_display(io->display);
-        }
-        else if (other_types == 0x00EE) {
-            regs->pc = stackPop(&(regs->stack));
-        }
-        else if (other_types == 0x00FE) {
-            clear_display(io->display);
-            regs->is_extended_mode = false;
-        }
-        else if (other_types == 0x00FD) {
-            exit(EXIT_SUCCESS);
-        }
-        else if (other_types == 0x00FF) {
-            clear_display(io->display);
-            regs->is_extended_mode = true;
-        }
-        else if ((instruc & 0x00F0) == 0x00C0) {
-            if (n == 0) exit(EXIT_SUCCESS); //scroll
-
-            if (regs->is_extended_mode || !quirks.is_logical_scroll) {
-                scroll_down(io->display, n);
-            }
-            else scroll_down(io->display, n * 2);
-        }
-        else if (other_types == 0x00FB) { //scroll right
-            if (regs->is_extended_mode || !quirks.is_logical_scroll) {
-                scroll_right(io->display, 4);
-            }
-            else scroll_right(io->display, 8);
-        }
-        else if (other_types == 0x00FC) { //scroll left
-            if (regs->is_extended_mode || !quirks.is_logical_scroll) {
-                scroll_left(io->display, 4);
-            }
-            else scroll_left(io->display, 8);
-        }
+        op_0000(regs, io, quirks, other_types, instruc);
         break;
     case 0x1000:
         regs->pc = nnn;
