@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 #include "raylib.h"
@@ -118,7 +120,8 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
         gui_set_quirks(p_data.quirks);
     }
     else {
-        p_data.platform = "Default";
+        const char *defaultName = "Default";
+        p_data.platform = malloc(strlen(defaultName));
         sprintf(
             title,
             "CHIParsee: Running \"%s\" with \"Default\" configuration",
