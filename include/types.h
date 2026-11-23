@@ -15,8 +15,8 @@ typedef struct {
 #define DISPLAY_HEIGHT 64
 #define SCALE 7
 #define PC_START 0x200
-#define FONT_START 0x0050
-#define BIG_FONT_START 0x0100
+#define FONT_START 0x0000
+#define BIG_FONT_START 0x0050
 #define RAM_SIZE 4096
 #define XO_RAM_SIZE 65536
 #define V_QTY 16
