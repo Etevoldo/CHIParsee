@@ -10,3 +10,4 @@ void clear_display(bool display[]);
 void scroll_down(bool display[], int amount);
 void scroll_left(bool display[], int amount);
 void scroll_right(bool display[], int amount);
+void scroll_up(bool display[], int amount);

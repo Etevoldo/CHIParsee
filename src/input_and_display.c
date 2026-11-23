@@ -171,6 +171,19 @@ void scroll_down(bool display[], int amount)
     }
 }
 
+void scroll_up(bool display[], int amount)
+{
+    bool copy[DISPLAY_HEIGHT * DISPLAY_WIDTH] = { 0 };
+    buffer_clear_swap(display, copy);
+    for (int y = 0; y < DISPLAY_HEIGHT; y++) {
+        for (int x = 0; x < DISPLAY_WIDTH; x++) {
+            if (y < amount) continue; // could just end it
+            int index = x + y * DISPLAY_WIDTH;
+            display[index + amount * DISPLAY_WIDTH] = copy[index];
+        }
+    }
+}
+
 static void buffer_clear_swap(bool display[], bool copy[])
 {
     for (int i = 0; i < DISPLAY_HEIGHT * DISPLAY_WIDTH; i++) {
