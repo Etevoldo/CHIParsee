@@ -120,7 +120,11 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
     // fetch
     // current instruction
     u16 instruc = (regs->ram[regs->pc] << 8) + regs->ram[regs->pc + 1];
-    regs->pc += 2;
+
+    // F000 is the only 4 byte instruction, others are 2 bytes
+    // Length in bytes of the current instruction
+    const u16 opcode_length = (instruc == 0xF000) ? 4 : 2;
+    regs->pc += opcode_length;
 
     // decode
     const u8 x   = (instruc & 0x0F00) >> 8; // 2nd nibble, V selector
@@ -148,14 +152,24 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         stackPush(&(regs->stack), regs->pc);
         regs->pc = nnn;
         break;
-    case 0x3000:
-        if (regs->v[x] == kk) regs->pc += 2;
+    case 0x3000:;
+        if (regs->v[x] == kk) { regs->pc += opcode_length; }
         break;
-    case 0x4000:
-        if (regs->v[x] != kk) regs->pc += 2;
+    case 0x4000:;
+        if (regs->v[x] != kk) regs->pc += opcode_length;
         break;
     case 0x5000:
-        if (regs->v[x] == regs->v[y]) regs->pc += 2;
+        switch (instruc & 0x000F) {
+        case 0x0000:
+            if (regs->v[x] == regs->v[y]) regs->pc += opcode_length;
+            break;
+        case 0x0002:
+            //TODO write registers vX to vY to memory pointed to by I [Quirk 4]
+            break;
+        case 0x0003:
+            //TODO load registers vX to vY from memory pointed to by I [Quirk 4]
+            break;
+        }
         break;
     case 0x6000:
         regs->v[x] = kk;
@@ -168,7 +182,7 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         op_8000(x, y, logical_type, regs, quirks);
         break;
     case 0x9000:
-        if (regs->v[x] != regs->v[y]) regs->pc += 2;
+        if (regs->v[x] != regs->v[y]) regs->pc += opcode_length;
         break;
     case 0xA000:
         regs->index = nnn;
@@ -193,16 +207,27 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         if (other_types == 0x009E) {
             key_to_check = regs->v[x] & 0x000F;
             if (io->keys_down[key_to_check])
-                regs->pc += 2;
+                regs->pc += opcode_length;
         }
         else if (other_types == 0x00A1){
             key_to_check = regs->v[x] & 0x000F;
             if (!io->keys_down[key_to_check])
-                regs->pc += 2;
+                regs->pc += opcode_length;
         }
         break;
     case 0xF000:
-        op_FX00(x, other_types, regs, io, quirks);
+        if (nnn == 0x000) {
+            // Since pc skipped F000XXXX as a whole
+            // turning back 2 bytes to get XXXX
+            u16 index_index = regs->pc - 2; // funny name
+            u16 index = (regs->ram[index_index] << 8)
+                + regs->ram[index_index + 1];
+            regs->pc += 2;
+            regs->index = index;
+        }
+        else {
+            op_FX00(x, other_types, regs, io, quirks);
+        }
         break;
     default:
         printf("Unknown/Unimplemented instruction: %04X\n", instruc);
