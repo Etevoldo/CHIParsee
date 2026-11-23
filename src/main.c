@@ -122,6 +122,7 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
     else {
         const char *defaultName = "Default";
         p_data.platform = malloc(strlen(defaultName));
+        strcpy(p_data.platform, defaultName);
         sprintf(
             title,
             "CHIParsee: Running \"%s\" with \"Default\" configuration",
