@@ -11,7 +11,10 @@
 #include "gui_window_file_dialog.h"
 
 #define ON_COLOR CLITERAL(Color){ 243, 147, 51, 255 }
+#define ON2_COLOR CLITERAL(Color){ 0, 255, 0, 255 }
+#define BOTH_COLOR CLITERAL(Color){ 0, 0, 255, 255 }
 #define OFF_COLOR CLITERAL(Color){ 51, 51, 51, 255 }
+
 #define RECT(x, y, xwidth, y_width) \
     ((Rectangle) { (x), (y), (xwidth), (y_width) })
 #define INST_DEBUG_STRING_SIZE 11 // "XXXX = XXXX"
@@ -51,10 +54,18 @@ void draw(IO *io, Regs *regs)
     for (int y = 0; y < DISPLAY_HEIGHT; y++) {
         for (int x = 0; x < DISPLAY_WIDTH; x++) {
             int index = x + y * DISPLAY_WIDTH;
-            if (!io->display[index]) {
-                ImageDrawPixel(&io->screen_image, x , y, OFF_COLOR);
+            if (io->display01[index] && !io->display10[index]) {
+                ImageDrawPixel(&io->screen_image, x, y, ON_COLOR);
             }
-            else ImageDrawPixel(&io->screen_image, x , y, ON_COLOR);
+            else if (!io->display01[index] && io->display10[index]) {
+                ImageDrawPixel(&io->screen_image, x, y, ON2_COLOR);
+            }
+            else if (io->display01[index] && io->display10[index]) {
+                ImageDrawPixel(&io->screen_image, x, y, BOTH_COLOR);
+            }
+            else {
+                ImageDrawPixel(&io->screen_image, x, y, OFF_COLOR);
+            }
         }
     }
 
