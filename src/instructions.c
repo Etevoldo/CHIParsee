@@ -82,16 +82,16 @@ void op_0000(Regs *regs, IO *io, Quirks quirks, const int other_types,
     else if (other_types == 0x00FF) {
         clear_display(io->display);
         regs->is_extended_mode = true;
-    }
-    else if ((instruc & 0x00F0) == 0x00C0) { //scroll down
-        if (n == 0) exit(EXIT_SUCCESS);
+    } // 00Cn: scroll down
+    else if ((instruc & 0x00F0) == 0x00C0) {
+        if (n == 0) return;
         if (regs->is_extended_mode || !quirks.is_logical_scroll) {
             scroll_down(io->display, n);
         }
         else scroll_down(io->display, n * 2);
-    }
-    else if ((instruc & 0x00F0) == 0x00D0) { //scroll up
-        if (n == 0) exit(EXIT_SUCCESS);
+    } // 00Dn: scroll up
+    else if ((instruc & 0x00F0) == 0x00D0) {
+        if (n == 0) return;
 
         if (regs->is_extended_mode || !quirks.is_logical_scroll) {
             scroll_up(io->display, n);
