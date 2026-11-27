@@ -135,7 +135,8 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
     bool isXO = (strcmp(p_data.platform, "xochip") == 0) ? true : false;
     *regs = init_regs(isXO);
     *io = init_io();
-    if (load_rom(regs->ram, gui_get_file_name())) {
+    int ram_length = isXO ? XO_RAM_SIZE : RAM_SIZE;
+    if (load_rom(regs->ram, ram_length, gui_get_file_name())) {
         gui_set_file_dropped(false);
     }
     load_font(regs->ram);

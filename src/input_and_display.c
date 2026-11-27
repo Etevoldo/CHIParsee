@@ -65,7 +65,7 @@ static int map_key(int key)
     }
 }
 
-int load_rom(u8 *ram, char *file_name)
+int load_rom(u8 *ram, int ram_size, char *file_name)
 {
     FILE *rom;
     if ((rom = fopen(file_name, "rb")) == NULL) {
@@ -73,7 +73,7 @@ int load_rom(u8 *ram, char *file_name)
         return 1;
     }
 
-    fread(ram + PC_START, 1, RAM_SIZE - PC_START, rom);
+    fread(ram + PC_START, 1, ram_size - PC_START, rom);
 
     fclose(rom);
     return 0;
