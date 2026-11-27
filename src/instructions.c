@@ -291,9 +291,8 @@ static void op_DXYN(Regs *regs, IO *io, Quirks quirks, u8 x, u8 y, u16 n)
 
     u16 sprite_height = (n == 0) ? 16 : n;
     int bytes_per_row;
-    if ((sprite_height == 16)
-            && (regs->is_extended_mode || quirks.is_logical_scroll)) {
-        bytes_per_row = 2;
+    if (sprite_height == 16) {
+        bytes_per_row = 2; // just assume it's always 16x16 :P
     }
     else bytes_per_row = 1;
 
