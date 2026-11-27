@@ -45,7 +45,6 @@ Regs init_regs(bool isXO)
         .pc = PC_START,
         .is_extended_mode = false,
         .selected_planes = 1,
-        .persistent_flags = { 0 },
         .audio_pattern = { 0 },
         .pitch = 4000
     };
