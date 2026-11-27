@@ -251,18 +251,7 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         }
         break;
     case 0xF000:
-        if (nnn == 0x000) {
-            // Since pc skipped F000XXXX as a whole
-            // turning back 2 bytes to get XXXX
-            u16 index_index = regs->pc - 2; // funny name
-            u16 index = (regs->ram[index_index] << 8)
-                + regs->ram[index_index + 1];
-            regs->pc += 2;
-            regs->index = index;
-        }
-        else {
-            op_FX00(x, other_types, regs, io, quirks);
-        }
+        op_FX00(x, other_types, regs, io, quirks);
         break;
     default:
         printf("Unknown/Unimplemented instruction: %04X\n", instruc);
@@ -405,6 +394,23 @@ static void op_FX00(
 {
     static u8 storage[8] = {0};
     switch (other_type) {
+    case 0x0000: {
+        // Since pc skipped F000XXXX as a whole
+        // turning back 2 bytes to get XXXX
+        u16 index_index = regs->pc - 2; // funny name
+        u16 index = (regs->ram[index_index] << 8)
+            + regs->ram[index_index + 1];
+        regs->pc += 2;
+        regs->index = index;
+        break;
+    }
+    case 0x0001:
+        // Fx01: select bit planes to draw on when drawing with Dxy0/Dxyn
+        break;
+    case 0x0002:
+        // TODO Fx02: load 16 bytes audio pattern pointed to by I
+        // into audio pattern buffer
+        break;
     case 0x0007:
         regs->v[x_index] = regs->delay;
         break;
