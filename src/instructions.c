@@ -411,6 +411,7 @@ static void op_FX00(
     }
     case 0x0001:
         // Fx01: select bit planes to draw on when drawing with Dxy0/Dxyn
+        regs->selected_planes = regs->v[x_index] & 3; // same as & 0b11
         break;
     case 0x0002:
         // Fx02: load 16 bytes audio pattern pointed to by I
