@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
 #include <string.h>
 #include "instructions.h"
 #include "input_and_display.h"
@@ -10,6 +11,8 @@ static char myRand(void);
 // op_DXYN helper function
 static void draw_byte(
     Regs *regs, bool display[], u8 byte, u8 x, u8 y, int width_cap);
+static void op_0000(Regs *regs, IO *io, Quirks quirks, const int other_types,
+    const int instruc);
 static void op_DXYN(
     u8 x_index, u8 y_index, int n, Regs *regs, bool display[], Quirks quirks);
 
@@ -46,12 +49,13 @@ Regs init_regs(bool isXO)
         .is_extended_mode = false,
         .selected_planes = 1,
         .audio_pattern = { 0 },
-        .pitch = 4000
+        .pitch = 400
     };
+    regs.pitch = isXO ? 4000 : 400;
     int ram_lenght = isXO ? XO_RAM_SIZE : RAM_SIZE;
     regs.ram = (u8 *) malloc(sizeof(u8) * ram_lenght);
     if (regs.ram == NULL) {
-        perror("Couldn't mallot the array");
+        perror("Couldn't malloc the array");
     }
     memset(regs.ram, 0, ram_lenght);
     load_font(regs.ram);
@@ -65,69 +69,74 @@ static char myRand(void)
     return state >> 24;
 }
 
-void op_0000(Regs *regs, IO *io, Quirks quirks, const int other_types,
+static void op_0000(Regs *regs, IO *io, Quirks quirks, const int other_types,
     const int instruc)
 {
     const u8 n = (instruc & 0x000F);      // 4th nibble, 4 bit number
     if (other_types == 0x0E0) {
-        clear_display(io->display);
+        clear_display(io, regs->selected_planes);
     }
     else if (other_types == 0x00EE) {
         regs->pc = stackPop(&(regs->stack));
     }
-    else if (other_types == 0x00FE) {
-        clear_display(io->display);
-        regs->is_extended_mode = false;
-    }
     else if (other_types == 0x00FD) {
         exit(EXIT_SUCCESS);
     }
+    else if (other_types == 0x00FE) {
+        clear_display(io, BOTH_PLANES);
+        regs->is_extended_mode = false;
+    }
     else if (other_types == 0x00FF) {
-        clear_display(io->display);
+        clear_display(io, BOTH_PLANES);
         regs->is_extended_mode = true;
     } // 00Cn: scroll down
     else if ((instruc & 0x00F0) == 0x00C0) {
         if (n == 0) return;
         if (regs->is_extended_mode || !quirks.is_logical_scroll) {
-            scroll_down(io->display, n);
+            scroll_down(io, regs->selected_planes, n);
         }
-        else scroll_down(io->display, n * 2);
+        else scroll_down(io, regs->selected_planes, n * 2);
     } // 00Dn: scroll up
     else if ((instruc & 0x00F0) == 0x00D0) {
         if (n == 0) return;
 
         if (regs->is_extended_mode || !quirks.is_logical_scroll) {
-            scroll_up(io->display, n);
+            scroll_up(io, regs->selected_planes, n);
         }
-        else scroll_up(io->display, n * 2);
+        else scroll_up(io, regs->selected_planes, n * 2);
     }
     else if (other_types == 0x00FB) { //scroll right
         if (regs->is_extended_mode || !quirks.is_logical_scroll) {
-            scroll_right(io->display, 4);
+            scroll_right(io, regs->selected_planes, 4);
         }
-        else scroll_right(io->display, 8);
+        else scroll_right(io, regs->selected_planes, 8);
     }
     else if (other_types == 0x00FC) { //scroll left
         if (regs->is_extended_mode || !quirks.is_logical_scroll) {
-            scroll_left(io->display, 4);
+            scroll_left(io, regs->selected_planes, 4);
         }
-        else scroll_left(io->display, 8);
+        else scroll_left(io, regs->selected_planes, 8);
     }
+    else printf("Unknown instruction: 0x00%.2d", other_types);
 }
 
 void FDE(Regs *regs, IO *io, Quirks quirks)
 {
     // dirty uneffective OOB checker
     regs->pc &= 0xFFF;
-    regs->index &= 0xFFF;
+    // regs->index &= 0xFFF;
     // fetch
     // current instruction
     u16 instruc = (regs->ram[regs->pc] << 8) + regs->ram[regs->pc + 1];
 
     // F000 is the only 4 byte instruction, others are 2 bytes
     // Length in bytes of the current instruction
-    const u16 opcode_length = (instruc == 0xF000) ? 4 : 2;
+    u16 opcode_length = (instruc == 0xF000) ? 4 : 2;
     regs->pc += opcode_length;
+
+    //getting the next instruction size for skip instructions
+    u16 next_instruc = (regs->ram[regs->pc] << 8) + regs->ram[regs->pc + 1];
+    opcode_length = (next_instruc == 0xF000) ? 4 : 2;
 
     // decode
     const u8 x   = (instruc & 0x0F00) >> 8; // 2nd nibble, V selector
@@ -162,6 +171,7 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         if (regs->v[x] != kk) regs->pc += opcode_length;
         break;
     case 0x5000:
+        // TODO refactor this mess...
         if (n == 0) {
             if (regs->v[x] == regs->v[y]) regs->pc += opcode_length;
         }
@@ -170,7 +180,7 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
             int start, end;
             // index register should be unchanged, copying it
             u16 index = regs->index;
-            if (x >= y) {
+            if (y >= x) {
                 // regular
                 start = x;
                 end = y;
@@ -178,10 +188,10 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
                     regs->ram[index++] = regs->v[j];
                 }
             }
-            else {
+            else { // (y < x)
                 // reverse
-                start = y;
-                end = x;
+                start = x;
+                end = y;
                 for (int j = start; j >= end; j--) {
                     regs->ram[index++] = regs->v[j];
                 }
@@ -192,7 +202,7 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
             int start, end;
             // index register should be unchanged, copying it
             u16 index = regs->index;
-            if (x >= y) {
+            if (y >= x) {
                 // regular
                 start = x;
                 end = y;
@@ -201,8 +211,8 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
                 }
             } else {
                 // reverse
-                start = y;
-                end = x;
+                start = x;
+                end = y;
                 for (int j = start; j >= end; j--) {
                     regs->v[j] = regs->ram[index++];
                 }
@@ -226,7 +236,7 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         regs->index = nnn;
         break;
     case 0xB000:
-        if (quirks.is_jump) { regs->pc = regs->v[n] + kk; }
+        if (quirks.is_jump) { regs->pc = ((x << 8) | kk) + regs->v[x]; }
         else regs->pc = regs->v[0x0] + nnn;
         break;
     case 0xC000:;
@@ -238,7 +248,15 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         break;
     case 0xD000:
         if (!regs->is_extended_mode) io->display_wait = true;
-        op_DXYN(x, y, n, regs, io->display, quirks);
+
+        regs->v[0xF] = 0;
+        if ((regs->selected_planes & 1) == 1) {
+            op_DXYN(x, y, n, regs, io->display01, quirks);
+        } // 3 = 0b11
+        if ((regs->selected_planes & 2) == 2) {
+            op_DXYN(x, y, n, regs, io->display10, quirks);
+        }
+
         break;
     case 0xE000:;
         int key_to_check;
@@ -277,7 +295,6 @@ static void op_DXYN(
     }
     const u8 xAnchor = regs->v[x_index] % width_cap;
     const u8 yAnchor = regs->v[y_index] % height_cap;
-    regs->v[0xF] = 0;
 
     u8 x = xAnchor;
     u8 y = yAnchor;
@@ -312,15 +329,15 @@ static void draw_byte(
         if (!regs->is_extended_mode) {
             // 2x2 pixel
             isCollision = drawPixel(x*2  , y*2,   isBitOn, display);
-            isCollision = drawPixel(x*2+1, y*2,   isBitOn, display);
-            isCollision = drawPixel(x*2  , y*2+1, isBitOn, display);
-            isCollision = drawPixel(x*2+1, y*2+1, isBitOn, display);
+            drawPixel(x*2+1, y*2,   isBitOn, display);
+            drawPixel(x*2  , y*2+1, isBitOn, display);
+            drawPixel(x*2+1, y*2+1, isBitOn, display);
         }
         else {
             isCollision = drawPixel(x, y, isBitOn, display);
         }
 
-        if (isCollision) { 
+        if (isCollision) {
             regs->v[0xF] = 1;
         }
 
@@ -402,15 +419,13 @@ static void op_FX00(
         // Since pc skipped F000XXXX as a whole
         // turning back 2 bytes to get XXXX
         u16 index_index = regs->pc - 2; // funny name
-        u16 index = (regs->ram[index_index] << 8)
-            + regs->ram[index_index + 1];
-        regs->pc += 2;
+        u16 index = (regs->ram[index_index] << 8) + regs->ram[index_index + 1];
         regs->index = index;
         break;
     }
     case 0x0001:
         // Fx01: select bit planes to draw on when drawing with Dxy0/Dxyn
-        regs->selected_planes = regs->v[x_index] & 3; // same as & 0b11
+        regs->selected_planes = x_index & 3; // same as & 0b11
         break;
     case 0x0002:
         // Fx02: load 16 bytes audio pattern pointed to by I
@@ -445,9 +460,11 @@ static void op_FX00(
             regs->index = BIG_FONT_START + (big_index * 10);
         }
         // regular font
-        u16 last_nibble = regs->v[x_index] & 0x0F;
-        regs->index = FONT_START + (last_nibble * 5);
-        break;
+        else {
+            u16 last_nibble = regs->v[x_index] & 0x0F;
+            regs->index = FONT_START + (last_nibble * 5);
+            break;
+        }
     case 0x0030:;
         int big_index = regs->v[x_index];
         regs->index = BIG_FONT_START + (big_index * 10);
@@ -468,7 +485,7 @@ static void op_FX00(
     case 0x003A: {
         // Set audio pitch for a audio pattern playback rate of:
         // 4000*2^((vX-64)/48)Hz
-        regs->pitch = 4000 * 2 ^ ((regs->v[x_index]-64)/48);
+        regs->pitch = 4000 * (int) exp2((double)(regs->v[x_index]-64)/48);
         break;
     }
     case 0x0055:
@@ -498,12 +515,12 @@ static void op_FX00(
         }
         break;
     case 0x0075:
-        for (int i = 0; i < x_index; i++) {
+        for (int i = 0; i <= x_index; i++) {
             storage[i] = regs->v[i];
         }
         break;
     case 0x0085:
-        for (int i = 0; i < x_index; i++) {
+        for (int i = 0; i <= x_index; i++) {
             regs->v[i] = storage[i];
         }
         break;
