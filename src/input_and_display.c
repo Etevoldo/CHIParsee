@@ -179,7 +179,7 @@ void scroll_up(bool display[], int amount)
         for (int x = 0; x < DISPLAY_WIDTH; x++) {
             if (y < amount) continue; // could just end it
             int index = x + y * DISPLAY_WIDTH;
-            display[index + amount * DISPLAY_WIDTH] = copy[index];
+            display[index] = copy[index + amount * DISPLAY_WIDTH];
         }
     }
 }
