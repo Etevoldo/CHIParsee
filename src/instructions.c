@@ -43,7 +43,11 @@ Regs init_regs(bool isXO)
         .sound = 0,
         .stack = (Stack) {0, { 0 }},
         .pc = PC_START,
-        .is_extended_mode = false
+        .is_extended_mode = false,
+        .selected_planes = 1,
+        .persistent_flags = { 0 },
+        .audio_pattern = { 0 },
+        .pitch = 4000
     };
     int ram_lenght = isXO ? XO_RAM_SIZE : RAM_SIZE;
     regs.ram = (u8 *) malloc(sizeof(u8) * ram_lenght);

@@ -24,6 +24,7 @@ typedef struct {
 #define NO_KEY 16
 #define SAMPLE_RATE 44100
 #define BUFFER_SIZE 4096
+#define AUDIO_BUFFER_SIZE 16
 
 typedef struct {
     u8    v[V_QTY];
@@ -34,6 +35,13 @@ typedef struct {
     Stack stack;
     u16   pc;
     bool  is_extended_mode;
+    // 2 bit mask: MSB represents the second plane, LSB the first
+    // draw operations will affect that plane if its bit is on
+    // e.g.: 10 operates on second plane, 11 on both, 01 on the first
+    u8 selected_planes;
+    u8 persistent_flags[V_QTY];
+    u8 audio_pattern[AUDIO_BUFFER_SIZE];
+    int pitch;
 } Regs;
 
 typedef struct {
@@ -50,7 +58,7 @@ typedef struct {
     bool is_memory_increment_by_x;
     bool is_memory_leave_i_unchanged;
     bool is_wrap;
-    bool is_jump;
+    bool is_jump; // jumps to XNN + vX if true or NNN + v0 if false
     bool is_vblank;
     bool is_logic;
     bool is_logical_scroll;
