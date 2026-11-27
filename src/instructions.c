@@ -169,13 +169,14 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         else if (n == 2) {
             // 5xy2: write registers vX to vY to memory pointed to by I
             int start, end;
+            // index register should be unchanged, copying it
+            u16 index = regs->index;
             if (x >= y) {
                 // regular
                 start = x;
                 end = y;
                 for (int j = start; j <= end; j++) {
-                    regs->ram[regs->index] = regs->v[j];
-                    regs->index++;
+                    regs->ram[index++] = regs->v[j];
                 }
             }
             else {
@@ -183,29 +184,28 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
                 start = y;
                 end = x;
                 for (int j = start; j >= end; j--) {
-                    regs->ram[regs->index] = regs->v[j];
-                    regs->index++;
+                    regs->ram[index++] = regs->v[j];
                 }
             }
         }
         else if (n == 3) {
             // 5xy3: load registers vX to vY from memory pointed to by I
             int start, end;
+            // index register should be unchanged, copying it
+            u16 index = regs->index;
             if (x >= y) {
                 // regular
                 start = x;
                 end = y;
                 for (int j = start; j <= end; j++) {
-                    regs->v[j] = regs->ram[regs->index];
-                    regs->index++;
+                    regs->v[j] = regs->ram[index++];
                 }
             } else {
                 // reverse
                 start = y;
                 end = x;
                 for (int j = start; j >= end; j--) {
-                    regs->v[j] = regs->ram[regs->index];
-                    regs->index++;
+                    regs->v[j] = regs->ram[index++];
                 }
             }
         }
