@@ -25,6 +25,9 @@ typedef struct {
 #define SAMPLE_RATE 44100
 #define BUFFER_SIZE 4096
 #define AUDIO_BUFFER_SIZE 16
+#define PLANE_1 1
+#define PLANE_2 2
+#define BOTH_PLANES 3
 
 typedef struct {
     u8    v[V_QTY];
@@ -46,7 +49,8 @@ typedef struct {
 typedef struct {
     Image screen_image;
     Texture screen_texture;
-    bool  display[DISPLAY_HEIGHT * DISPLAY_WIDTH];
+    bool  display01[DISPLAY_HEIGHT * DISPLAY_WIDTH];
+    bool  display10[DISPLAY_HEIGHT * DISPLAY_WIDTH];
     bool  keys_down[N_OF_KEYS];
     int   last_key_pressed;
     bool  display_wait;

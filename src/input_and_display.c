@@ -10,7 +10,8 @@ static void buffer_clear_swap(bool display[], bool copy[]);
 IO init_io(void)
 {
     IO io = (IO) {
-        .display = { false },
+        .display01 = { false },
+        .display10 = { false },
         .keys_down = { false },
         .last_key_pressed = NO_KEY,
         .display_wait = false,
