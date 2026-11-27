@@ -11,8 +11,8 @@
 #include "gui_window_file_dialog.h"
 
 #define ON_COLOR CLITERAL(Color){ 243, 147, 51, 255 }
-#define ON2_COLOR CLITERAL(Color){ 0, 255, 0, 255 }
-#define BOTH_COLOR CLITERAL(Color){ 0, 0, 255, 255 }
+#define ON2_COLOR CLITERAL(Color){ 255, 0, 0, 255 }
+#define BOTH_COLOR CLITERAL(Color){ 126, 0, 126, 255 }
 #define OFF_COLOR CLITERAL(Color){ 51, 51, 51, 255 }
 
 #define RECT(x, y, xwidth, y_width) \

@@ -9,13 +9,13 @@ endif
 # Quick summary: gets all '.c' files from the current directory
 # compiles them and sends them to the 'build' directory, and links
 # them all to the 'main' executable.
-CC := gcc
+CC := clang
 INCLUDE_PATH := "include"
 LIBRARY_PATH := "lib"
 BUILD_DIR := ./build
 SRC_DIR := ./src
-DEBUG := -g -DDEBUG
-FLAGS := -O0 -std=c99 -pedantic
+DEBUG := # -g -DDEBUG
+FLAGS := -O3 -std=c99 -pedantic
 WARNS := -Wall -Wextra -Wno-unused-function -Wno-unused-parameter
 
 # find all *.c in src_dir
