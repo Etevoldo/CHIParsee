@@ -413,8 +413,10 @@ static void op_FX00(
         // Fx01: select bit planes to draw on when drawing with Dxy0/Dxyn
         break;
     case 0x0002:
-        // TODO Fx02: load 16 bytes audio pattern pointed to by I
-        // into audio pattern buffer
+        // Fx02: load 16 bytes audio pattern pointed to by I
+        for (int j = 0; j < 16; j++) {
+            regs->audio_pattern[j] = regs->ram[regs->index + j];
+        }
         break;
     case 0x0007:
         regs->v[x_index] = regs->delay;
