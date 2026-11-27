@@ -121,7 +121,7 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
     }
     else {
         const char *defaultName = "Default";
-        p_data.platform = malloc(strlen(defaultName));
+        p_data.platform = malloc(strlen(defaultName) + 1);
         strcpy(p_data.platform, defaultName);
         sprintf(
             title,
