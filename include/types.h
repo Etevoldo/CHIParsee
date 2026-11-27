@@ -39,7 +39,6 @@ typedef struct {
     // draw operations will affect that plane if its bit is on
     // e.g.: 10 operates on second plane, 11 on both, 01 on the first
     u8 selected_planes;
-    u8 persistent_flags[V_QTY];
     u8 audio_pattern[AUDIO_BUFFER_SIZE];
     int pitch;
 } Regs;

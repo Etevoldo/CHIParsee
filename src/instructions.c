@@ -396,7 +396,8 @@ static void op_8000(
 static void op_FX00(
     u8 x_index, int other_type, Regs *regs, IO *io, Quirks quirks)
 {
-    static u8 storage[8] = {0};
+    // superchip uses only 8, XO-CHIP uses 16, shouldn't be an issue
+    static u8 storage[V_QTY] = { 0 };
     switch (other_type) {
     case 0x0000: {
         // Since pc skipped F000XXXX as a whole
