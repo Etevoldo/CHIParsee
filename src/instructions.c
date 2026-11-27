@@ -159,16 +159,51 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         if (regs->v[x] != kk) regs->pc += opcode_length;
         break;
     case 0x5000:
-        switch (instruc & 0x000F) {
-        case 0x0000:
+        if (n == 0) {
             if (regs->v[x] == regs->v[y]) regs->pc += opcode_length;
-            break;
-        case 0x0002:
-            //TODO write registers vX to vY to memory pointed to by I [Quirk 4]
-            break;
-        case 0x0003:
-            //TODO load registers vX to vY from memory pointed to by I [Quirk 4]
-            break;
+        }
+        else if (n == 2) {
+            // 5xy2: write registers vX to vY to memory pointed to by I
+            int start, end;
+            if (x >= y) {
+                // regular
+                start = x;
+                end = y;
+                for (int j = start; j <= end; j++) {
+                    regs->ram[regs->index] = regs->v[j];
+                    regs->index++;
+                }
+            }
+            else {
+                // reverse
+                start = y;
+                end = x;
+                for (int j = start; j >= end; j--) {
+                    regs->ram[regs->index] = regs->v[j];
+                    regs->index++;
+                }
+            }
+        }
+        else if (n == 3) {
+            // 5xy3: load registers vX to vY from memory pointed to by I
+            int start, end;
+            if (x >= y) {
+                // regular
+                start = x;
+                end = y;
+                for (int j = start; j <= end; j++) {
+                    regs->v[j] = regs->ram[regs->index];
+                    regs->index++;
+                }
+            } else {
+                // reverse
+                start = y;
+                end = x;
+                for (int j = start; j >= end; j--) {
+                    regs->v[j] = regs->ram[regs->index];
+                    regs->index++;
+                }
+            }
         }
         break;
     case 0x6000:
