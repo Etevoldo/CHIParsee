@@ -465,6 +465,12 @@ static void op_FX00(
             regs->ram[regs->index + i] = digits[2 - i];
         }
         break;
+    case 0x003A: {
+        // Set audio pitch for a audio pattern playback rate of:
+        // 4000*2^((vX-64)/48)Hz
+        regs->pitch = 4000 * 2 ^ ((regs->v[x_index]-64)/48);
+        break;
+    }
     case 0x0055:
         for (int i = 0; i <= x_index; i++) {
             regs->ram[regs->index + i] = regs->v[i];
