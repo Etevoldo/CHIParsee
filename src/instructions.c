@@ -13,8 +13,10 @@ static void draw_byte(
     Regs *regs, bool display[], u8 byte, u8 x, u8 y, int width_cap);
 static void op_0000(Regs *regs, IO *io, Quirks quirks, const int other_types,
     const int instruc);
-static void op_DXYN(
-    u8 x_index, u8 y_index, int n, Regs *regs, bool display[], Quirks quirks);
+
+static void op_DXYN(Regs *regs, IO *io, Quirks quirks, u8 x, u8 y,u16 n);
+
+static void draw_sprite( u8 x_anchor, u8 y_anchor, int n, Regs *regs, bool display[], Quirks quirks, const u16 spriteIndex, const int bytes_per_row);
 
 static void op_8000(u8 x_index, u8 y_index, int logical_type,
     Regs *regs, Quirks quirks);
@@ -56,6 +58,7 @@ Regs init_regs(bool isXO)
     regs.ram = (u8 *) malloc(sizeof(u8) * ram_lenght);
     if (regs.ram == NULL) {
         perror("Couldn't malloc the array");
+        exit(EXIT_FAILURE);
     }
     memset(regs.ram, 0, ram_lenght);
     load_font(regs.ram);
@@ -117,13 +120,14 @@ static void op_0000(Regs *regs, IO *io, Quirks quirks, const int other_types,
         }
         else scroll_left(io, regs->selected_planes, 8);
     }
-    else printf("Unknown instruction: 0x00%.2d", other_types);
+    else printf("Unknown instruction: 0x0%.2d", other_types);
 }
 
 void FDE(Regs *regs, IO *io, Quirks quirks)
 {
     // dirty uneffective OOB checker
-    regs->pc &= 0xFFF;
+    // regs->pc &= 0xFFF;
+    // if (regs->pc > 0x100) regs->pc = 0;
     // regs->index &= 0xFFF;
     // fetch
     // current instruction
@@ -247,16 +251,7 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         else seed -= 21;
         break;
     case 0xD000:
-        if (!regs->is_extended_mode) io->display_wait = true;
-
-        regs->v[0xF] = 0;
-        if ((regs->selected_planes & 1) == 1) {
-            op_DXYN(x, y, n, regs, io->display01, quirks);
-        } // 3 = 0b11
-        if ((regs->selected_planes & 2) == 2) {
-            op_DXYN(x, y, n, regs, io->display10, quirks);
-        }
-
+        op_DXYN(regs, io, quirks, x, y, n);
         break;
     case 0xE000:;
         int key_to_check;
@@ -280,11 +275,9 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
     }
 }
 
-static void op_DXYN(
-    u8 x_index, u8 y_index, int n, Regs *regs, bool display[], Quirks quirks)
+static void op_DXYN(Regs *regs, IO *io, Quirks quirks, u8 x, u8 y, u16 n)
 {
-    if (n == 0) n = 16; // DXY0
-    const u16 spriteIndex = regs->index;
+    if (!regs->is_extended_mode) io->display_wait = true;
 
     int width_cap = DISPLAY_WIDTH;
     int height_cap = DISPLAY_HEIGHT;
@@ -293,17 +286,52 @@ static void op_DXYN(
         width_cap /= 2;
         height_cap /= 2;
     }
-    const u8 xAnchor = regs->v[x_index] % width_cap;
-    const u8 yAnchor = regs->v[y_index] % height_cap;
+    const u8 x_anchor = regs->v[x] % width_cap;
+    const u8 y_anchor = regs->v[y] % height_cap;
 
-    u8 x = xAnchor;
-    u8 y = yAnchor;
+    u16 sprite_height = (n == 0) ? 16 : n;
+    int bytes_per_row;
+    if ((sprite_height == 16)
+            && (regs->is_extended_mode || quirks.is_logical_scroll)) {
+        bytes_per_row = 2;
+    }
+    else bytes_per_row = 1;
+
+    regs->v[0xF] = 0;
+    // first plane:    01
+    if (regs->selected_planes == 1) {
+        draw_sprite(x_anchor, y_anchor, sprite_height, regs, io->display01, quirks, regs->index, bytes_per_row);
+    } // second plane: 10
+    else if (regs->selected_planes == 2) {
+        draw_sprite(x_anchor, y_anchor, sprite_height, regs, io->display10, quirks, regs->index, bytes_per_row);
+    } // both planes:  11
+    else if (regs->selected_planes == 3) {
+        u16 n_bytes = sprite_height * bytes_per_row;
+        draw_sprite(x_anchor, y_anchor, sprite_height, regs, io->display01, quirks, regs->index, bytes_per_row);
+        draw_sprite(x_anchor, y_anchor, sprite_height, regs, io->display10,
+                quirks, regs->index + n_bytes, bytes_per_row);
+    }
+
+}
+
+static void draw_sprite(u8 x_anchor, u8 y_anchor, int n, Regs *regs, bool display[], Quirks quirks, const u16 spriteIndex, const int bytes_per_row)
+{
+    int width_cap = DISPLAY_WIDTH;
+    int height_cap = DISPLAY_HEIGHT;
+    // consider the screen 2x smaller in lores mode
+    if (!regs->is_extended_mode) {
+        width_cap /= 2;
+        height_cap /= 2;
+    }
+
+    u8 x = x_anchor;
+    u8 y = y_anchor;
 
     for (int row = 0; row < n; row++) {
-        x = xAnchor;
+        x = x_anchor;
         int byte;
         // logical scroll is true modern superchip, and it always draw 16x16
-        if ((n == 16) && (regs->is_extended_mode || quirks.is_logical_scroll)) {
+        if (bytes_per_row == 2) {
             byte = regs->ram[spriteIndex + row*2];
             draw_byte(regs, display, byte, x, y, width_cap);
             byte = regs->ram[spriteIndex + row*2 + 1];
@@ -405,6 +433,7 @@ static void op_8000(
         v[0xF] = (shifted_bit == 1) ? 1 : 0;
         break;
     default:
+        printf("Unknown/Unimplemented instruction: 800%01X\n", logical_type);
         break;
     }
 }
@@ -453,22 +482,16 @@ static void op_FX00(
     case 0x001E:
         regs->index += regs->v[x_index];
         break;
-    case 0x0029:
-        // big font load
-        if ( 15 < regs->v[x_index] && regs->v[x_index] < 26) {
-            int big_index = regs->v[x_index] - 15;
-            regs->index = BIG_FONT_START + (big_index * 10);
-        }
-        // regular font
-        else {
-            u16 last_nibble = regs->v[x_index] & 0x0F;
-            regs->index = FONT_START + (last_nibble * 5);
-            break;
-        }
-    case 0x0030:;
-        int big_index = regs->v[x_index];
+    case 0x0029: {
+        u16 last_nibble = regs->v[x_index] & 0x0F;
+        regs->index = FONT_START + (last_nibble * 5);
+        break;
+    }
+    case 0x0030: {
+        int big_index = regs->v[x_index] & 0xF;
         regs->index = BIG_FONT_START + (big_index * 10);
         break;
+    }
     case 0x0033:;
         u8 number = regs->v[x_index];
         u8 digits[3] = { 0 };
