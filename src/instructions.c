@@ -487,8 +487,8 @@ static void op_FX00(
         break;
     }
     case 0x0030: {
-        int big_index = regs->v[x_index] & 0xF;
-        regs->index = BIG_FONT_START + (big_index * 10);
+        int last_nibble = regs->v[x_index] & 0xF;
+        regs->index = BIG_FONT_START + (last_nibble * 10);
         break;
     }
     case 0x0033:;
