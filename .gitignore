@@ -17,3 +17,6 @@ hires
 lib/*
 
 .vscode
+
+# LSP and platform specific
+compile_commands.json
