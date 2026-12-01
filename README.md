@@ -58,11 +58,16 @@ Future Goals:
 - [ ] XO-CHIP
     - [x] Booting
     - [ ] Sound
+    - [ ] Implement the wrap quirk
 - [x] implement [chip-8 database](https://github.com/chip-8/chip-8-database) for automatic plataform configuration
 - [ ] Other Keyboard-layout Configs
 - [x] Other Systems Compilation Scripts
 - [ ] Colors from the database
 - [ ] Display orientation from the database
+- [ ] CLI for the interpreter
+    - [ ] Variant selector
+    - [ ] ROM selector
+    - [ ] Random settings (Volume, Pitch, specific quirks)
 
 # Libraries
 
