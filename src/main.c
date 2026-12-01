@@ -120,16 +120,18 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
         gui_set_quirks(p_data.quirks);
     }
     else {
-        const char *defaultName = "Default";
+        const char *defaultName = "originalChip8";
         p_data.platform = malloc(strlen(defaultName) + 1);
         strcpy(p_data.platform, defaultName);
+        p_data.quirks = map_platform_quirks(p_data.platform);
         sprintf(
             title,
-            "CHIParsee: Running \"%s\" with \"Default\" configuration",
-            gui_get_file_name()
+            "CHIParsee: Running \"%s\" with \"%s\" configuration",
+            gui_get_file_name(),
+            defaultName
         );
         SetWindowTitle(title);
-        gui_set_quirks(init_quirks());
+        gui_set_quirks(p_data.quirks);
     }
 
     bool isXO = (strcmp(p_data.platform, "xochip") == 0) ? true : false;
