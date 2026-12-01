@@ -96,29 +96,29 @@ static void op_0000(Regs *regs, IO *io, Quirks quirks, const int other_types,
     else if ((instruc & 0x00F0) == 0x00C0) {
         if (n == 0) return;
         if (regs->is_extended_mode || !quirks.is_logical_scroll) {
-            scroll_down(io, regs->selected_planes, n);
+            scroll(io, regs->selected_planes, n, scroll_down);
         }
-        else scroll_down(io, regs->selected_planes, n * 2);
+        else scroll(io, regs->selected_planes, n * 2, scroll_down);
     } // 00Dn: scroll up
     else if ((instruc & 0x00F0) == 0x00D0) {
         if (n == 0) return;
 
         if (regs->is_extended_mode || !quirks.is_logical_scroll) {
-            scroll_up(io, regs->selected_planes, n);
+            scroll(io, regs->selected_planes, n, scroll_up);
         }
-        else scroll_up(io, regs->selected_planes, n * 2);
+        else scroll(io, regs->selected_planes, n * 2, scroll_up);
     }
     else if (other_types == 0x00FB) { //scroll right
         if (regs->is_extended_mode || !quirks.is_logical_scroll) {
-            scroll_right(io, regs->selected_planes, 4);
+            scroll(io, regs->selected_planes, 4, scroll_right);
         }
-        else scroll_right(io, regs->selected_planes, 8);
+        else scroll(io, regs->selected_planes, 8, scroll_right);
     }
     else if (other_types == 0x00FC) { //scroll left
         if (regs->is_extended_mode || !quirks.is_logical_scroll) {
-            scroll_left(io, regs->selected_planes, 4);
+            scroll(io, regs->selected_planes, 4, scroll_left);
         }
-        else scroll_left(io, regs->selected_planes, 8);
+        else scroll(io, regs->selected_planes, 8, scroll_left);
     }
     else printf("Unknown instruction: 0x0%.2d", other_types);
 }

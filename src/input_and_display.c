@@ -138,17 +138,21 @@ void clear_display(IO *io, u8 selected_planes)
     }
 }
 
-void scroll_left(IO *io, u8 selected_planes, int amount)
+void scroll(
+        IO *io,
+        u8 selected_planes,
+        int amount,
+        void (*scroll_plane)(bool *, int))
 {
     if ((selected_planes & 1) == 1) {
-        scroll_plane_left(io->display01, amount);
+        scroll_plane(io->display01, amount);
     } // 3 = 0b11
     if ((selected_planes & 2) == 2) {
-        scroll_plane_left(io->display10, amount);
+        scroll_plane(io->display10, amount);
     }
 }
 
-void scroll_plane_left(bool display[], int amount)
+void scroll_left(bool display[], int amount)
 {
     bool copy[DISPLAY_HEIGHT * DISPLAY_WIDTH];
     buffer_clear_swap(display, copy);
@@ -161,17 +165,7 @@ void scroll_plane_left(bool display[], int amount)
     }
 }
 
-void scroll_right(IO *io, u8 selected_planes, int amount)
-{
-    if ((selected_planes & 1) == 1) {
-        scroll_plane_right(io->display01, amount);
-    } // 3 = 0b11
-    if ((selected_planes & 2) == 2) {
-        scroll_plane_right(io->display10, amount);
-    }
-}
-
-void scroll_plane_right(bool display[], int amount)
+void scroll_right(bool display[], int amount)
 {
     bool copy[DISPLAY_HEIGHT * DISPLAY_WIDTH];
     buffer_clear_swap(display, copy);
@@ -184,17 +178,7 @@ void scroll_plane_right(bool display[], int amount)
     }
 }
 
-void scroll_down(IO *io, u8 selected_planes, int amount)
-{
-    if ((selected_planes & 1) == 1) {
-        scroll_plane_down(io->display01, amount);
-    } // 3 = 0b11
-    if ((selected_planes & 2) == 2) {
-        scroll_plane_down(io->display10, amount);
-    }
-}
-
-void scroll_plane_down(bool display[], int amount)
+void scroll_down(bool display[], int amount)
 {
     bool copy[DISPLAY_HEIGHT * DISPLAY_WIDTH] = { 0 };
     buffer_clear_swap(display, copy);
@@ -207,17 +191,7 @@ void scroll_plane_down(bool display[], int amount)
     }
 }
 
-void scroll_up(IO *io, u8 selected_planes, int amount)
-{
-    if ((selected_planes & 1) == 1) {
-        scroll_plane_up(io->display01, amount);
-    } // 3 = 0b11
-    if ((selected_planes & 2) == 2) {
-        scroll_plane_up(io->display10, amount);
-    }
-}
-
-void scroll_plane_up(bool display[], int amount)
+void scroll_up(bool display[], int amount)
 {
     bool copy[DISPLAY_HEIGHT * DISPLAY_WIDTH] = { 0 };
     buffer_clear_swap(display, copy);
