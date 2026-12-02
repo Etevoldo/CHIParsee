@@ -96,39 +96,42 @@ static void op_0000(Regs *regs, IO *io, Quirks quirks, const int other_types,
     } // 00Cn: scroll down
     else if ((instruc & 0x00F0) == 0x00C0) {
         if (n == 0) return;
-        if (regs->is_extended_mode || !quirks.is_logical_scroll) {
+        // SUPERCHIP (1.1) never does logical scrolling
+        if (regs->is_extended_mode || quirks.platform == SUPERCHIP) {
             scroll(io, regs->selected_planes, n, scroll_down);
         }
-        else scroll(io, regs->selected_planes, n * 2, scroll_down);
+        else {
+            scroll(io, regs->selected_planes, n * 2, scroll_down);
+        }
     } // 00Dn: scroll up
     else if ((instruc & 0x00F0) == 0x00D0) {
         if (n == 0) return;
 
-        if (regs->is_extended_mode || !quirks.is_logical_scroll) {
+        if (regs->is_extended_mode) {
             scroll(io, regs->selected_planes, n, scroll_up);
         }
         else scroll(io, regs->selected_planes, n * 2, scroll_up);
     }
     else if (other_types == 0x00FB) { //scroll right
-        if (regs->is_extended_mode || !quirks.is_logical_scroll) {
+        if (regs->is_extended_mode || quirks.platform == SUPERCHIP) {
             scroll(io, regs->selected_planes, 4, scroll_right);
         }
         else scroll(io, regs->selected_planes, 8, scroll_right);
     }
     else if (other_types == 0x00FC) { //scroll left
-        if (regs->is_extended_mode || !quirks.is_logical_scroll) {
+        if (regs->is_extended_mode || quirks.platform == SUPERCHIP) {
             scroll(io, regs->selected_planes, 4, scroll_left);
         }
         else scroll(io, regs->selected_planes, 8, scroll_left);
     }
-    else printf("Unknown instruction: 0x0%.2d", other_types);
+    else fprintf(stderr, "Unknown instruction: 0x0%2d", other_types);
 }
 
 int instruction_length(u16 instruction, Platform platform)
 {
     // F000NNNN is the only 4 byte instruction, others are 2 bytes
     // But non xo-chip roms should still interpret it as 2 bytes
-    if ((platform == XO_CHIP) && (instruction == 0xF000)) {
+    if ((platform == XO_CHIP) && instruction == 0xF000) {
         return 4;
     }
     else {
@@ -361,9 +364,6 @@ static void draw_sprite(u8 x_anchor, u8 y_anchor, int n, Regs *regs, bool displa
         }
         y++;
 
-        // if (quirks.is_wrap) y %= height_cap;
-        // if (y >= height_cap) break;
-
         if (y >= height_cap) {
             if (quirks.is_wrap) y %= height_cap;
             else break;
@@ -376,9 +376,7 @@ static void draw_byte(Regs *regs, bool display[],u8 byte, u8 x, u8 y,
 {
     int mask = B1000_0000;
     for (int bitN = 0; bitN < 8; bitN++) {
-        x %= width_cap;
         bool isBitOn = byte & mask;
-
         bool isCollision = false;
         if (!regs->is_extended_mode) {
             // 2x2 pixel
@@ -398,7 +396,6 @@ static void draw_byte(Regs *regs, bool display[],u8 byte, u8 x, u8 y,
         mask = mask >> 1;
         x++;
 
-        // if (quirks.is_wrap) x %= width_cap;
         if (x >= width_cap) {
             if (quirks.is_wrap) x %= width_cap;
             else break;
