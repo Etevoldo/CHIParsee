@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include "raylib.h"
 #include "types.h"
-#include "input_and_display.h"
+#include "io.h"
 
 static int map_key(int key);
 // copies values of display into copy, also clearing it

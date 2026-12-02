@@ -4,7 +4,7 @@
 #include <math.h>
 #include <string.h>
 #include "instructions.h"
-#include "input_and_display.h"
+#include "io.h"
 #include "stack.h"
 
 static char myRand(void);
