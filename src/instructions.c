@@ -283,7 +283,7 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         op_FX00(x, other_types, regs, io, quirks);
         break;
     default:
-        printf("Unknown/Unimplemented instruction: %04X\n", instruc);
+        fprintf(stderr, "Unknown/Unimplemented instruction: %04X\n", instruc);
         break;
     }
 }

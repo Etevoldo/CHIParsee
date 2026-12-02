@@ -120,10 +120,10 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
         gui_set_quirks(p_data.quirks);
     }
     else {
-        const char *defaultName = "originalChip8";
+        const char *defaultName = "xochip";
         p_data.platform = malloc(strlen(defaultName) + 1);
         strcpy(p_data.platform, defaultName);
-        p_data.quirks = map_platform_quirks(p_data.platform);
+        p_data.quirks = map_platform_quirks(defaultName);
         sprintf(
             title,
             "CHIParsee: Running \"%s\" with \"%s\" configuration",
@@ -134,15 +134,13 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
         gui_set_quirks(p_data.quirks);
     }
 
-    bool isXO = (p_data.quirks.platform == XO_CHIP) ? true : false;
     *regs = init_regs(p_data.quirks.platform);
     *io = init_io();
-    int ram_length = isXO ? XO_RAM_SIZE : RAM_SIZE;
+    int ram_length = (p_data.quirks.platform == XO_CHIP)
+        ? XO_RAM_SIZE : RAM_SIZE;
     if (load_rom(regs->ram, ram_length, gui_get_file_name())) {
         gui_set_file_dropped(false);
     }
-    load_font(regs->ram);
-
     gui_set_file_dropped(false);
 
     #ifdef DEBUG
