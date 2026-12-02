@@ -300,7 +300,7 @@ static void op_DXYN(Regs *regs, IO *io, Quirks quirks, u8 x, u8 y, u16 n)
     const u8 y_anchor = regs->v[y] % height_cap;
 
     u16 sprite_height = (n == 0) ? 16 : n;
-    int bytes_per_row;
+    int bytes_per_row = 1;
     if (sprite_height == 16) {
         switch (quirks.platform) {
         case SUPERCHIP1: case SUPERCHIP:
