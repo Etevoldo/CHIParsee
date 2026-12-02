@@ -225,7 +225,6 @@ Quirks map_platform_quirks(const char *platform)
         .is_jump = cJSON_IsTrue(jump),
         .is_vblank = cJSON_IsTrue(vblank),
         .is_logic = cJSON_IsTrue(logic),
-        .is_logical_scroll = true, // assumes modern superchip
         .ipf = cJSON_GetNumberValue(defaultTickrate_item)
     };
     // freeing memory
@@ -236,16 +235,16 @@ Quirks map_platform_quirks(const char *platform)
 
 Platform map_platform_enum(const char *str)
 {
-    if (strcmp(str, "originalChip8"))           return ORIGINAL_CHIP8;
-    else if (strcmp(str, "hybridVIP"))          return HYBRID_VIP;
-    else if (strcmp(str, "twoPageChip8"))       return TWO_PAGE_CHIP8;
-    else if (strcmp(str, "modernChip8"))        return MODERN_CHIP8;
-    else if (strcmp(str, "chip8x"))             return CHIP8X;
-    else if (strcmp(str, "chip48"))             return CHIP48;
-    else if (strcmp(str, "superchip1"))         return SUPERCHIP1;
-    else if (strcmp(str, "superchip"))          return SUPERCHIP;
-    else if (strcmp(str, "modernSuperchip"))    return MODERN_SUPERCHIP;
-    else if (strcmp(str, "xochip"))             return XO_CHIP;
+    if (!strcmp(str, "originalChip8"))           return ORIGINAL_CHIP8;
+    else if (!strcmp(str, "hybridVIP"))          return HYBRID_VIP;
+    else if (!strcmp(str, "twoPageChip8"))       return TWO_PAGE_CHIP8;
+    else if (!strcmp(str, "modernChip8"))        return MODERN_CHIP8;
+    else if (!strcmp(str, "chip8x"))             return CHIP8X;
+    else if (!strcmp(str, "chip48"))             return CHIP48;
+    else if (!strcmp(str, "superchip1"))         return SUPERCHIP1;
+    else if (!strcmp(str, "superchip"))          return SUPERCHIP;
+    else if (!strcmp(str, "modernSuperchip"))    return MODERN_SUPERCHIP;
+    else if (!strcmp(str, "xochip"))             return XO_CHIP;
     else {
         fprintf(stderr, "Unknown Platform: %s", str);
         return UNKNOWN_PLATFORM;
