@@ -10,8 +10,8 @@
 
 static char myRand(void);
 // op_DXYN helper function
-static void draw_byte(
-    Regs *regs, bool display[], u8 byte, u8 x, u8 y, int width_cap);
+static void draw_byte(Regs *regs, bool display[],u8 byte, u8 x, u8 y,
+                      int width_cap, Quirks quirks);
 static void op_0000(Regs *regs, IO *io, Quirks quirks, const int other_types,
     const int instruc);
 
@@ -351,24 +351,32 @@ static void draw_sprite(u8 x_anchor, u8 y_anchor, int n, Regs *regs, bool displa
         // logical scroll is true modern superchip, and it always draw 16x16
         if (bytes_per_row == 2) {
             byte = regs->ram[spriteIndex + row*2];
-            draw_byte(regs, display, byte, x, y, width_cap);
+            draw_byte(regs, display, byte, x, y, width_cap, quirks);
             byte = regs->ram[spriteIndex + row*2 + 1];
-            draw_byte(regs, display, byte, x+8, y, width_cap);
+            draw_byte(regs, display, byte, x+8, y, width_cap, quirks);
         }
         else {
             byte = regs->ram[spriteIndex + row];
-            draw_byte(regs, display, byte, x, y, width_cap);
+            draw_byte(regs, display, byte, x, y, width_cap, quirks);
         }
         y++;
-        if (y >= height_cap) break;
+
+        // if (quirks.is_wrap) y %= height_cap;
+        // if (y >= height_cap) break;
+
+        if (y >= height_cap) {
+            if (quirks.is_wrap) y %= height_cap;
+            else break;
+        }
     }
 }
 
-static void draw_byte(
-    Regs *regs, bool display[], u8 byte, u8 x, u8 y, int width_cap)
+static void draw_byte(Regs *regs, bool display[],u8 byte, u8 x, u8 y,
+                      int width_cap, Quirks quirks)
 {
     int mask = B1000_0000;
     for (int bitN = 0; bitN < 8; bitN++) {
+        x %= width_cap;
         bool isBitOn = byte & mask;
 
         bool isCollision = false;
@@ -390,7 +398,11 @@ static void draw_byte(
         mask = mask >> 1;
         x++;
 
-        if (x >= width_cap) return;
+        // if (quirks.is_wrap) x %= width_cap;
+        if (x >= width_cap) {
+            if (quirks.is_wrap) x %= width_cap;
+            else break;
+        }
     }
 }
 
