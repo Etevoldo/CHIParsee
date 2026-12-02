@@ -41,7 +41,7 @@ int check_rom(const char *hash, Program_data *data_out)
 
     cJSON *item = cJSON_GetObjectItemCaseSensitive(hashes, hash);
     if (!cJSON_IsNumber(item)) {
-        sprintf(stderr, "Hash: \"%s\"\nhas no item in the hashes database\n", 
+        fprintf(stderr, "Hash: \"%s\"\nhas no item in the hashes database\n",
                 hash);
         goto cleanup;
     }
@@ -49,11 +49,12 @@ int check_rom(const char *hash, Program_data *data_out)
 
     if (!cJSON_IsArray(programs)) {
         goto cleanup;
-        perror("programs.json is not an array, check if it is valid JSON");
+        fprintf(stderr,
+                "programs.json is not an array, check if it is valid JSON");
     }
     cJSON *program;
     if ((program = cJSON_GetArrayItem(programs, index)) == NULL) {
-        perror("Mismatch between sha1-hashes.json and program.json");
+        fprintf(stderr, "Mismatch between sha1-hashes.json and program.json");
         goto cleanup;
     }
 
