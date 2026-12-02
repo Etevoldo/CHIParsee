@@ -209,6 +209,7 @@ Quirks map_platform_quirks(const char *platform)
         = cJSON_GetObjectItemCaseSensitive(platform_item, "defaultTickrate");
 
     Quirks q = (Quirks) {
+        .platform = map_platform_enum(platform),
         .is_shift = cJSON_IsTrue(shift),
         .is_memory_increment_by_x = cJSON_IsTrue(memoryIncrementByX),
         .is_memory_leave_i_unchanged = cJSON_IsTrue(memoryLeaveIUnchanged),
@@ -223,4 +224,21 @@ Quirks map_platform_quirks(const char *platform)
     cJSON_Delete(platforms);
 
     return q;
+}
+
+Platform map_platform_enum(const char *str)
+{
+    if (strcmp(str, "originalChip8"))     return ORIGINAL_CHIP8;
+    else if (strcmp(str, "hybridVIP"))    return HYBRID_VIP;
+    else if (strcmp(str, "twoPageChip8")) return TWO_PAGE_CHIP8;
+    else if (strcmp(str, "modernChip8"))  return MODERN_CHIP8;
+    else if (strcmp(str, "chip8x"))       return CHIP8X;
+    else if (strcmp(str, "chip48"))       return CHIP48;
+    else if (strcmp(str, "superchip1"))   return SUPERCHIP1;
+    else if (strcmp(str, "superchip"))    return SUPERCHIP;
+    else if (strcmp(str, "xochip"))       return XO_CHIP;
+    else {
+        fprintf(stderr, "Unknown Platform: %s", str);
+        return UNKNOWN_PLATFORM;
+    }
 }

@@ -56,7 +56,22 @@ typedef struct {
     bool  display_wait;
 } IO;
 
+typedef enum {
+    UNKNOWN_PLATFORM,
+    ORIGINAL_CHIP8,
+    HYBRID_VIP,
+    TWO_PAGE_CHIP8,
+    MODERN_CHIP8,
+    CHIP8X,
+    CHIP48,
+    SUPERCHIP1,
+    SUPERCHIP,
+    MEGACHIP,
+    XO_CHIP
+} Platform;
+
 typedef struct {
+    Platform platform;
     bool is_shift;
     bool is_memory_increment_by_x;
     bool is_memory_leave_i_unchanged;

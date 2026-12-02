@@ -29,3 +29,6 @@ void free_program_data(Program_data *data);
 
 // Maps a `plataform` name to a Quirk configuration.
 Quirks map_platform_quirks(const char *platform);
+
+// Maps a platform string to its respective enum
+Platform map_platform_enum(const char *str);
