@@ -134,8 +134,8 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
         gui_set_quirks(p_data.quirks);
     }
 
-    bool isXO = (strcmp(p_data.platform, "xochip") == 0) ? true : false;
-    *regs = init_regs(isXO);
+    bool isXO = (p_data.quirks.platform == XO_CHIP) ? true : false;
+    *regs = init_regs(p_data.quirks.platform);
     *io = init_io();
     int ram_length = isXO ? XO_RAM_SIZE : RAM_SIZE;
     if (load_rom(regs->ram, ram_length, gui_get_file_name())) {
@@ -154,6 +154,7 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
 bool main_cycle(IO *io, Regs *regs, Audio_data *audio_data)
 {
     if (IsAudioStreamProcessed(audio_data->stream)) {
+        // TODO XO_CHIP audio shenanigans
         sample_audio_buffer(audio_data);
         UpdateAudioStream(
             audio_data->stream,

@@ -39,7 +39,7 @@ Quirks init_quirks(void)
     };
 }
 
-Regs init_regs(bool isXO)
+Regs init_regs(Platform platform)
 {
     Regs regs = (Regs) {
         .v = { 0 },
@@ -53,8 +53,8 @@ Regs init_regs(bool isXO)
         .audio_pattern = { 0 },
         .pitch = 400
     };
-    regs.pitch = isXO ? 4000 : 400;
-    int ram_lenght = isXO ? XO_RAM_SIZE : RAM_SIZE;
+    regs.pitch = (platform == XO_CHIP) ? 4000 : 400;
+    int ram_lenght = (platform == XO_CHIP) ? XO_RAM_SIZE : RAM_SIZE;
     regs.ram = (u8 *) malloc(sizeof(u8) * ram_lenght);
     if (regs.ram == NULL) {
         perror("Couldn't malloc the array");
