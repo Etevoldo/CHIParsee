@@ -14,7 +14,7 @@
 #include "renderer.h"
 #include "instructions.h"
 #include "audio.h"
-#include "input_and_display.h"
+#include "io.h"
 #include "style_amber.h"
 #include "platform_mapper.h"
 

@@ -1,13 +1,19 @@
 #include "platform_mapper.h"
 #include "cJSON.h"
 #include "raylib.h"
+#include "types.h"
 #include <stdio.h>
+#include <string.h>
 #define TEENY_SHA1_IMPLEMENTATION
 #include "teenysha1.h"
 
 // strcpy, but allocates memory for destination
 int str_alloc_cpy(char **dest, const char *src)
 {
+    if (!strlen(src)) {
+        perror("src is empty");
+        return 1;
+    }
     size_t length = strlen(src) + 1;
     *dest = (char *) malloc(strlen(src) + 1);
     if (*dest == NULL) {
@@ -35,7 +41,8 @@ int check_rom(const char *hash, Program_data *data_out)
 
     cJSON *item = cJSON_GetObjectItemCaseSensitive(hashes, hash);
     if (!cJSON_IsNumber(item)) {
-        printf("Hash: \"%s\"\nhas no item in the hashes database\n", hash);
+        sprintf(stderr, "Hash: \"%s\"\nhas no item in the hashes database\n", 
+                hash);
         goto cleanup;
     }
     int index = (int) cJSON_GetNumberValue(item);
