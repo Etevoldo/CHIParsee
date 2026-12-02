@@ -6,6 +6,7 @@
 #include "instructions.h"
 #include "io.h"
 #include "stack.h"
+#include "types.h"
 
 static char myRand(void);
 // op_DXYN helper function
@@ -123,24 +124,33 @@ static void op_0000(Regs *regs, IO *io, Quirks quirks, const int other_types,
     else printf("Unknown instruction: 0x0%.2d", other_types);
 }
 
+int instruction_length(u16 instruction, Platform platform)
+{
+    // F000NNNN is the only 4 byte instruction, others are 2 bytes
+    // But non xo-chip roms should still interpret it as 2 bytes
+    if ((platform == XO_CHIP) && (instruction == 0xF000)) {
+        return 4;
+    }
+    else {
+        return 2;
+    }
+}
+
 void FDE(Regs *regs, IO *io, Quirks quirks)
 {
     // dirty uneffective OOB checker
-    // regs->pc &= 0xFFF;
-    // if (regs->pc > 0x100) regs->pc = 0;
-    // regs->index &= 0xFFF;
-    // fetch
-    // current instruction
+    if (quirks.platform != XO_CHIP) {
+        regs->pc &= 0xFFF;
+        regs->index &= 0xFFF;
+    }
+    // fetch instruction
     u16 instruc = (regs->ram[regs->pc] << 8) + regs->ram[regs->pc + 1];
 
-    // F000 is the only 4 byte instruction, others are 2 bytes
-    // Length in bytes of the current instruction
-    u16 opcode_length = (instruc == 0xF000) ? 4 : 2;
-    regs->pc += opcode_length;
+    regs->pc += instruction_length(instruc, quirks.platform);
 
     //getting the next instruction size for skip instructions
     u16 next_instruc = (regs->ram[regs->pc] << 8) + regs->ram[regs->pc + 1];
-    opcode_length = (next_instruc == 0xF000) ? 4 : 2;
+    u16 next_opcode_length = instruction_length(next_instruc, quirks.platform);
 
     // decode
     const u8 x   = (instruc & 0x0F00) >> 8; // 2nd nibble, V selector
@@ -169,15 +179,15 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         regs->pc = nnn;
         break;
     case 0x3000:;
-        if (regs->v[x] == kk) { regs->pc += opcode_length; }
+        if (regs->v[x] == kk) { regs->pc += next_opcode_length; }
         break;
     case 0x4000:;
-        if (regs->v[x] != kk) regs->pc += opcode_length;
+        if (regs->v[x] != kk) regs->pc += next_opcode_length;
         break;
     case 0x5000:
         // TODO refactor this mess...
         if (n == 0) {
-            if (regs->v[x] == regs->v[y]) regs->pc += opcode_length;
+            if (regs->v[x] == regs->v[y]) regs->pc += next_opcode_length;
         }
         else if (n == 2) {
             // 5xy2: write registers vX to vY to memory pointed to by I
@@ -234,7 +244,7 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         op_8000(x, y, logical_type, regs, quirks);
         break;
     case 0x9000:
-        if (regs->v[x] != regs->v[y]) regs->pc += opcode_length;
+        if (regs->v[x] != regs->v[y]) regs->pc += next_opcode_length;
         break;
     case 0xA000:
         regs->index = nnn;
@@ -258,12 +268,12 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
         if (other_types == 0x009E) {
             key_to_check = regs->v[x] & 0x000F;
             if (io->keys_down[key_to_check])
-                regs->pc += opcode_length;
+                regs->pc += next_opcode_length;
         }
         else if (other_types == 0x00A1){
             key_to_check = regs->v[x] & 0x000F;
             if (!io->keys_down[key_to_check])
-                regs->pc += opcode_length;
+                regs->pc += next_opcode_length;
         }
         break;
     case 0xF000:
