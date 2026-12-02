@@ -66,6 +66,7 @@ typedef enum {
     CHIP48,
     SUPERCHIP1,
     SUPERCHIP,
+    MODERN_SUPERCHIP, // Octo implementation, not in the database
     MEGACHIP,
     XO_CHIP
 } Platform;
