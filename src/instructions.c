@@ -302,9 +302,18 @@ static void op_DXYN(Regs *regs, IO *io, Quirks quirks, u8 x, u8 y, u16 n)
     u16 sprite_height = (n == 0) ? 16 : n;
     int bytes_per_row;
     if (sprite_height == 16) {
-        bytes_per_row = 2; // just assume it's always 16x16 :P
+        switch (quirks.platform) {
+        case SUPERCHIP1: case SUPERCHIP:
+            bytes_per_row = regs->is_extended_mode ? 1 : 2;
+            break;
+        case MODERN_SUPERCHIP: case XO_CHIP:
+            bytes_per_row = 2;
+            break;
+        default:
+            bytes_per_row = 1;
+            break;
+        }
     }
-    else bytes_per_row = 1;
 
     regs->v[0xF] = 0;
     // first plane:    01
