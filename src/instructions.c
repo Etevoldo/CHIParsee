@@ -9,21 +9,25 @@
 #include "types.h"
 
 static char myRand(void);
-// op_DXYN helper function
-static void draw_byte(Regs *regs, bool display[],u8 byte, u8 x, u8 y,
-                      int width_cap, Quirks quirks);
+
+// op_DXYN helper functions
+static void draw_byte(Regs *regs, bool display[], const u8 byte,
+                      u8 x, const u8 y, const int width_cap, Quirks quirks);
+
+static void draw_sprite(Regs *regs, u8 x_anchor, u8 y_anchor,
+                        int sprite_height, const int bytes_per_row,
+                        bool display[], Quirks quirks, const u16 sprite_i);
+
 static void op_0000(Regs *regs, IO *io, Quirks quirks, const int other_types,
-    const int instruc);
+                    const int instruc);
 
 static void op_DXYN(Regs *regs, IO *io, Quirks quirks, u8 x, u8 y,u16 n);
 
-static void draw_sprite( u8 x_anchor, u8 y_anchor, int n, Regs *regs, bool display[], Quirks quirks, const u16 spriteIndex, const int bytes_per_row);
-
 static void op_8000(u8 x_index, u8 y_index, int logical_type,
-    Regs *regs, Quirks quirks);
+                    Regs *regs, Quirks quirks);
 
-static void op_FX00(u8 x_index, int other_type,
-    Regs *regs, IO *io, Quirks quirks);
+static void op_FX00(u8 x_index, int other_type, Regs *regs, IO *io,
+                    Quirks quirks);
 
 // init default values for quirks
 Quirks init_quirks(void)
@@ -290,12 +294,12 @@ void FDE(Regs *regs, IO *io, Quirks quirks)
 
 static void op_DXYN(Regs *regs, IO *io, Quirks quirks, u8 x, u8 y, u16 n)
 {
-    if (!regs->is_extended_mode) io->display_wait = true;
+    if (regs->is_extended_mode == false) io->display_wait = true;
 
     int width_cap = DISPLAY_WIDTH;
     int height_cap = DISPLAY_HEIGHT;
     // consider the screen 2x smaller in lores mode
-    if (!regs->is_extended_mode) {
+    if (regs->is_extended_mode == false) {
         width_cap /= 2;
         height_cap /= 2;
     }
@@ -303,6 +307,7 @@ static void op_DXYN(Regs *regs, IO *io, Quirks quirks, u8 x, u8 y, u16 n)
     const u8 y_anchor = regs->v[y] % height_cap;
 
     u16 sprite_height = (n == 0) ? 16 : n;
+
     int bytes_per_row = 1;
     if (sprite_height == 16) {
         switch (quirks.platform) {
@@ -321,45 +326,48 @@ static void op_DXYN(Regs *regs, IO *io, Quirks quirks, u8 x, u8 y, u16 n)
     regs->v[0xF] = 0;
     // first plane:    01
     if (regs->selected_planes == 1) {
-        draw_sprite(x_anchor, y_anchor, sprite_height, regs, io->display01, quirks, regs->index, bytes_per_row);
+        draw_sprite(regs, x_anchor, y_anchor, sprite_height, bytes_per_row,
+                    io->display01, quirks, regs->index);
     } // second plane: 10
     else if (regs->selected_planes == 2) {
-        draw_sprite(x_anchor, y_anchor, sprite_height, regs, io->display10, quirks, regs->index, bytes_per_row);
+        draw_sprite(regs, x_anchor, y_anchor, sprite_height, bytes_per_row,
+                    io->display10, quirks, regs->index);
     } // both planes:  11
     else if (regs->selected_planes == 3) {
         u16 n_bytes = sprite_height * bytes_per_row;
-        draw_sprite(x_anchor, y_anchor, sprite_height, regs, io->display01, quirks, regs->index, bytes_per_row);
-        draw_sprite(x_anchor, y_anchor, sprite_height, regs, io->display10,
-                quirks, regs->index + n_bytes, bytes_per_row);
+        draw_sprite(regs, x_anchor, y_anchor, sprite_height, bytes_per_row,
+                    io->display01, quirks, regs->index);
+        draw_sprite(regs, x_anchor, y_anchor, sprite_height, bytes_per_row,
+                    io->display10, quirks, regs->index + n_bytes);
     }
 
 }
 
-static void draw_sprite(u8 x_anchor, u8 y_anchor, int n, Regs *regs, bool display[], Quirks quirks, const u16 spriteIndex, const int bytes_per_row)
+static void draw_sprite(Regs *regs, u8 x_anchor, u8 y_anchor,
+                        int sprite_height, const int bytes_per_row,
+                        bool display[], Quirks quirks, const u16 sprite_i)
 {
     int width_cap = DISPLAY_WIDTH;
     int height_cap = DISPLAY_HEIGHT;
     // consider the screen 2x smaller in lores mode
-    if (!regs->is_extended_mode) {
+    if (regs->is_extended_mode == false) {
         width_cap /= 2;
         height_cap /= 2;
     }
-
     u8 x = x_anchor;
     u8 y = y_anchor;
 
-    for (int row = 0; row < n; row++) {
+    for (int row = 0; row < sprite_height; row++) {
         x = x_anchor;
-        int byte;
-        // logical scroll is true modern superchip, and it always draw 16x16
+        u8 byte;
         if (bytes_per_row == 2) {
-            byte = regs->ram[spriteIndex + row*2];
+            byte = regs->ram[sprite_i + row * 2];
             draw_byte(regs, display, byte, x, y, width_cap, quirks);
-            byte = regs->ram[spriteIndex + row*2 + 1];
-            draw_byte(regs, display, byte, x+8, y, width_cap, quirks);
+            byte = regs->ram[sprite_i + row * 2 + 1];
+            draw_byte(regs, display, byte, x + 8, y, width_cap, quirks);
         }
         else {
-            byte = regs->ram[spriteIndex + row];
+            byte = regs->ram[sprite_i + row];
             draw_byte(regs, display, byte, x, y, width_cap, quirks);
         }
         y++;
@@ -371,25 +379,25 @@ static void draw_sprite(u8 x_anchor, u8 y_anchor, int n, Regs *regs, bool displa
     }
 }
 
-static void draw_byte(Regs *regs, bool display[],u8 byte, u8 x, u8 y,
-                      int width_cap, Quirks quirks)
+static void draw_byte(Regs *regs, bool display[], const u8 byte,
+                      u8 x, const u8 y, const int width_cap, Quirks quirks)
 {
     int mask = B1000_0000;
     for (int bitN = 0; bitN < 8; bitN++) {
-        bool isBitOn = byte & mask;
-        bool isCollision = false;
-        if (!regs->is_extended_mode) {
+        bool is_bit_on = byte & mask;
+        bool is_collision = false;
+        if (regs->is_extended_mode == false) {
             // 2x2 pixel
-            isCollision = drawPixel(x*2  , y*2,   isBitOn, display);
-            drawPixel(x*2+1, y*2,   isBitOn, display);
-            drawPixel(x*2  , y*2+1, isBitOn, display);
-            drawPixel(x*2+1, y*2+1, isBitOn, display);
+            is_collision = drawPixel(x*2, y*2, is_bit_on, display);
+            drawPixel(x*2 + 1, y*2    , is_bit_on, display);
+            drawPixel(x*2    , y*2 + 1, is_bit_on, display);
+            drawPixel(x*2 + 1, y*2 + 1, is_bit_on, display);
         }
         else {
-            isCollision = drawPixel(x, y, isBitOn, display);
+            is_collision = drawPixel(x, y, is_bit_on, display);
         }
 
-        if (isCollision) {
+        if (is_collision) {
             regs->v[0xF] = 1;
         }
 
