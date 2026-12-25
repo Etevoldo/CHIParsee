@@ -18,15 +18,55 @@
 #include "style_amber.h"
 #include "platform_mapper.h"
 
+typedef struct {
+    char platform[512];
+    char file_path[512];
+    int address_to_overwrite;
+    int value_to_overwrite;
+    bool is_used;
+} CLIconfigs;
+
 bool main_cycle(IO *io, Regs *regs, Audio_data *audio_data);
-void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data);
+void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data,
+              CLIconfigs configs);
 void close_services(
     AudioStream stream,
     Image screen_image,
     Texture screen_texture);
 
-int main(void)
+CLIconfigs parse_cli(int argc, char *argv[]);
+
+CLIconfigs parse_cli(int argc, char *argv[])
 {
+    CLIconfigs configs = { 0 };
+    if (argc == 1) {
+        configs.is_used = false;
+        return configs;
+    }
+    configs.is_used = true;
+
+    for (int i = 1; i < argc; i++) {
+        printf("argv[%d]: %s\n", i, argv[i]);
+        if (strcmp(argv[i], "-p") == 0) {
+            strcpy(configs.platform, argv[i + 1]);
+            i += 1;
+        }
+        else if (strcmp(argv[i], "--memory") == 0
+                 || strcmp(argv[i], "-m") == 0) {
+            sscanf(argv[i + 1], "%d:%d",
+                   &configs.address_to_overwrite, &configs.value_to_overwrite);
+            i += 1;
+        }
+        else {
+            strcpy(configs.file_path, argv[i]);
+        }
+    }
+    return configs;
+}
+
+int main(int argc, char *argv[])
+{
+    CLIconfigs configs = parse_cli(argc, argv);
     char *title = "CHIParsee";
     #ifdef DEBUG
     InitWindow(
@@ -47,7 +87,11 @@ int main(void)
     init_gui();
     AudioStream stream = init_audio();
     Audio_data audio_data = init_audio_vars(stream);
-    // const int frame_time = 17; // amount of time between frames in miliseconds
+
+    if (configs.is_used) {
+        is_extension_allowed(configs.file_path);
+        load_file_path(configs.file_path);
+    }
 
     // Insert ROM gui pre-loop
     while (true) {
@@ -57,7 +101,6 @@ int main(void)
 
         load_debugger_inst_array(regs.ram);
         draw(&io, &regs);
-        // usleep(frame_time * 1000);
 
         if (WindowShouldClose()) {
             close_services(stream, io.screen_image, io.screen_texture);
@@ -67,7 +110,7 @@ int main(void)
 
     while (!WindowShouldClose()) {
         if (gui_is_file_dropped()) {
-            init_emu(&io, &regs, &stream, &audio_data);
+            init_emu(&io, &regs, &stream, &audio_data, configs);
         }
 
         if (!main_cycle(&io, &regs, &audio_data)) break;
@@ -98,7 +141,8 @@ void close_services(
     CloseWindow();
 }
 
-void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
+void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data,
+              CLIconfigs configs)
 {
     char title[512] = "CHIParsee";
     // freeing resources
@@ -109,7 +153,16 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
     char hash[SHA1_STR_SIZE];
     file_checksum(gui_get_file_name(), hash);
     Program_data p_data;
+    // Get data from the database
     if (!check_rom(hash, &p_data)) {
+        if (configs.is_used) {
+            // if platform was specified, copy it
+            if (configs.platform[0] != '\0') {
+                strcpy(p_data.platform, configs.platform);
+            }
+            p_data.quirks.platform = map_platform_enum(configs.platform);
+            p_data.quirks = map_platform_quirks(configs.platform);
+        }
         sprintf(
             title,
             "CHIParsee: Running \"%s\" with \"%s\" configuration",
@@ -119,17 +172,16 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
         SetWindowTitle(title);
         gui_set_quirks(p_data.quirks);
     }
+    // Use Default Values
     else {
         const char *defaultName = "xochip";
         p_data.platform = malloc(strlen(defaultName) + 1);
         strcpy(p_data.platform, defaultName);
         p_data.quirks = map_platform_quirks(defaultName);
-        sprintf(
-            title,
-            "CHIParsee: Running \"%s\" with \"%s\" configuration",
-            gui_get_file_name(),
-            defaultName
-        );
+        sprintf(title,
+                "CHIParsee: Running \"%s\" with \"%s\" configuration",
+                gui_get_file_name(),
+                defaultName);
         SetWindowTitle(title);
         gui_set_quirks(p_data.quirks);
     }
@@ -138,6 +190,7 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data)
     *io = init_io();
     int ram_length = (p_data.quirks.platform == XO_CHIP)
         ? XO_RAM_SIZE : RAM_SIZE;
+
     if (load_rom(regs->ram, ram_length, gui_get_file_name())) {
         gui_set_file_dropped(false);
     }
