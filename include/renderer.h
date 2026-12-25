@@ -18,6 +18,9 @@ void free_debugger_inst_array(void);
 
 void update_scroll(u16 pc);
 
+void load_file_path(const char *file_path);
+bool is_extension_allowed(char *filename);
+
 bool gui_bp_contains(u16 address);
 int gui_get_ipf(void);
 bool gui_is_paused(void);

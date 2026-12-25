@@ -45,9 +45,6 @@ static char file_name_to_read[FILENAME_BUFFER_SIZE];
 static bool is_file_selected;
 static GuiWindowFileDialogState file_dialog_state;
 
-static void load_file_path(const char *file_path);
-static bool is_extension_allowed(char *filename);
-
 bool is_extension_allowed(char *filename)
 {
     if (IsFileExtension(filename, ".ch8")
