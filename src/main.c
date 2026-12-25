@@ -196,6 +196,12 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data,
     }
     gui_set_file_dropped(false);
 
+    // memory overwrite
+    if (configs.is_used) {
+        regs->ram[(u16) configs.address_to_overwrite - 1]
+            = (u8) configs.value_to_overwrite;
+    }
+
     #ifdef DEBUG
     load_debugger_inst_array(regs->ram);
     #endif
@@ -225,7 +231,7 @@ bool main_cycle(IO *io, Regs *regs, Audio_data *audio_data)
     Quirks quirks = gui_get_quirks();
     const int IPF = gui_get_ipf();        // instructions per frame
     for (int i = 0; i < IPF; i++) {
-        if (io->display_wait && quirks.is_vblank) break; 
+        if (io->display_wait && quirks.is_vblank) break;
 
         while (gui_is_paused()) {
             // step 1 instruction
