@@ -71,8 +71,10 @@ void draw(IO *io, Regs *regs)
 
     UpdateTexture(io->screen_texture, io->screen_image.data);
 
-    if (file_dialog_state.SelectFilePressed &&
-        IsFileExtension(file_dialog_state.fileNameText, ".ch8")) {
+    if (file_dialog_state.SelectFilePressed
+        && IsFileExtension(file_dialog_state.fileNameText, ".ch8")
+        && IsFileExtension(file_dialog_state.fileNameText, ".xo8")
+        && IsFileExtension(file_dialog_state.fileNameText, ".xc8")) {
         const char *filepath = TextFormat(
             "%s" PATH_SEPARATOR "%s",
             file_dialog_state.dirPathText,
