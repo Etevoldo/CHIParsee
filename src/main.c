@@ -53,9 +53,27 @@ CLIconfigs parse_cli(int argc, char *argv[])
         }
         else if (strcmp(argv[i], "--memory") == 0
                  || strcmp(argv[i], "-m") == 0) {
-            sscanf(argv[i + 1], "%d:%d",
-                   &configs.address_to_overwrite, &configs.value_to_overwrite);
-            i += 1;
+            // hexadecimal (lowercase) notation
+            if (strncmp(argv[i + 1], "0x", 2)) {
+                sscanf(argv[i + 1], "0x%x:%d",
+                       &configs.address_to_overwrite,
+                       &configs.value_to_overwrite);
+                i += 1;
+            }
+            // hexadecimal (uppercase) notation
+            else if (strncmp(argv[i + 1], "0X", 2)) {
+                sscanf(argv[i + 1], "0X%X:%d",
+                       &configs.address_to_overwrite,
+                       &configs.value_to_overwrite);
+                i += 1;
+            }
+            // decimal
+            else {
+                sscanf(argv[i + 1], "%d:%d",
+                       &configs.address_to_overwrite,
+                       &configs.value_to_overwrite);
+                i += 1;
+            }
         }
         else {
             strcpy(configs.file_path, argv[i]);
