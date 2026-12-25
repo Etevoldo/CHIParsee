@@ -45,6 +45,30 @@ static char file_name_to_read[FILENAME_BUFFER_SIZE];
 static bool is_file_selected;
 static GuiWindowFileDialogState file_dialog_state;
 
+static void load_file_path(const char *file_path);
+static bool is_extension_allowed(char *filename);
+
+bool is_extension_allowed(char *filename)
+{
+    if (IsFileExtension(filename, ".ch8")
+        || IsFileExtension(filename, ".xo8")
+        || IsFileExtension(filename, ".xc8")) {
+        return true;
+    }
+    else {
+        return false;
+    }
+}
+
+void load_file_path(const char *file_path)
+{
+        strncpy(file_name_to_read, file_path, FILENAME_BUFFER_SIZE - 1);
+
+        // TODO consider just using the .SelectFilePressed
+        is_file_selected = true;
+        file_dialog_state.SelectFilePressed = false;
+}
+
 void draw(IO *io, Regs *regs)
 {
     io->display_wait = false;
@@ -72,19 +96,11 @@ void draw(IO *io, Regs *regs)
     UpdateTexture(io->screen_texture, io->screen_image.data);
 
     if (file_dialog_state.SelectFilePressed
-        && IsFileExtension(file_dialog_state.fileNameText, ".ch8")
-        && IsFileExtension(file_dialog_state.fileNameText, ".xo8")
-        && IsFileExtension(file_dialog_state.fileNameText, ".xc8")) {
-        const char *filepath = TextFormat(
-            "%s" PATH_SEPARATOR "%s",
-            file_dialog_state.dirPathText,
-            file_dialog_state.fileNameText
-        );
-        strncpy(file_name_to_read, filepath, FILENAME_BUFFER_SIZE - 1);
-
-        // TODO consider just using the .SelectFilePressed
-        is_file_selected = true;
-        file_dialog_state.SelectFilePressed = false;
+        && is_extension_allowed(file_dialog_state.fileNameText)) {
+        const char *filepath = TextFormat("%s" PATH_SEPARATOR "%s",
+                                          file_dialog_state.dirPathText,
+                                          file_dialog_state.fileNameText);
+        load_file_path(filepath);
     }
 
     BeginDrawing();
