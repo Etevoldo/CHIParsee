@@ -8,7 +8,8 @@ Written with C with help of [raylib](https://github.com/raysan5/raylib) as windo
 # Features
 
  - Sorta of a debugger, compile with -DDEBUG (default) to have a view of the ram and step through the instructions, you can add breakpoints in the upper left text box
- - Automatic plataform configuration, you most probably won't need to mess arround with the configuring quirks thanks to the CHIP-8 database.
+ - Automatic platform configuration, you most probably won't need to mess arround with the configuring quirks thanks to the CHIP-8 database.
+ - Set one memory location at boot to any value, useful for Timendus test roms
 
 # Requirements
 
@@ -42,6 +43,38 @@ make
 ./chiparsee
 ```
 
+# Command Line Interface
+```
+Usage: chiparsee [PROGRAM_PATH] [OPTION]...
+Runs the interpreter, instantly loading PROGRAM_PATH, if present
+
+Options:
+    -m, --memory ADDRESS:VALUE
+        Sets VALUE at ram[ADDRESS], both VALUE and ADDRESS can be in hexadecimal, decimal, octal, and binary
+    -p, --platform PLATFORM
+        specify the platform/mode the interpreter should run, possible values:
+            originalChip8
+            hybridVIP
+            twoPageChip8
+            modernChip8
+            chip8x
+            chip48
+            superchip1
+            superchip
+            modernSuperchip
+            xochip
+```
+Examples
+```console
+# load game-title instantly at boot
+./chiparsee game/game-title.ch8
+
+# load game-title running with modernSuperchip configuration
+./chiparsee game/game-title.ch8 -p modernSuperchip
+
+# load Timendus scrolling test rom with legacy superchip, selecting the SUPER-CHIP lores legacy automatically by setting ram[0x1FF] to 2
+./chiparsee test/8-scrolling.ch8 -p superchip -m 0x1FF:2
+```
 
 Enjoy!
 
@@ -58,15 +91,15 @@ Future Goals:
 - [ ] XO-CHIP
     - [x] Booting
     - [ ] Sound
-    - [ ] Implement the wrap quirk
+    - [x] Implement the wrap quirk
 - [x] implement [chip-8 database](https://github.com/chip-8/chip-8-database) for automatic plataform configuration
 - [ ] Other Keyboard-layout Configs
 - [x] Other Systems Compilation Scripts
 - [ ] Colors from the database
 - [ ] Display orientation from the database
 - [ ] CLI for the interpreter
-    - [ ] Variant selector
-    - [ ] ROM selector
+    - [x] Variant selector
+    - [x] ROM selector
     - [ ] Random settings (Volume, Pitch, specific quirks)
 
 # Libraries
