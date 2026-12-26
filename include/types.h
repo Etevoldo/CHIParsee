@@ -91,3 +91,11 @@ typedef struct {
     float volume;
     int frequency;
 } Audio_data;
+
+typedef struct {
+    char platform[64];
+    char file_path[512];
+    u16 address_to_overwrite;
+    u8 value_to_overwrite;
+    bool is_used;
+} CLIconfigs;

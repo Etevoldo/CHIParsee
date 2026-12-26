@@ -7,6 +7,7 @@ void load_font(u8 *ram);
 int load_rom(u8 *ram, int ram_size, char *file_name);
 bool drawPixel(int x, int y, bool isBitOn, bool display[]);
 void clear_display(IO *io, u8 selected_planes);
+CLIconfigs parse_cli(int argc, char *argv[]);
 
 void scroll(
         IO *io,

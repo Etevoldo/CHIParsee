@@ -1,5 +1,8 @@
 #include <stdio.h>
+#include <inttypes.h>
+
 #include "raylib.h"
+#include "string.h"
 #include "types.h"
 #include "io.h"
 
@@ -19,6 +22,52 @@ IO init_io(void)
         .screen_texture = LoadTextureFromImage(io.screen_image),
     };
     return io;
+}
+
+CLIconfigs parse_cli(int argc, char *argv[])
+{
+    CLIconfigs configs = { 0 };
+    if (argc == 1) {
+        configs.is_used = false;
+        return configs;
+    }
+    configs.is_used = true;
+
+    for (int i = 1; i < argc; i++) {
+        printf("argv[%d]: %s\n", i, argv[i]);
+        if (strcmp(argv[i], "-p") == 0) {
+            strcpy(configs.platform, argv[i + 1]);
+            i += 1;
+        }
+        else if (strcmp(argv[i], "--memory") == 0
+                 || strcmp(argv[i], "-m") == 0) {
+            char address_value_pair[64] = { 0 };
+            // sscanf(argv[i + 1], "%s:%s", address_str, value_str);
+            strncpy(address_value_pair, argv[i + 1], 64);
+
+            char address_str[64] = { 0 };
+            char *token = strtok(address_value_pair, ":");
+            if (token) {
+                strncpy(address_str, token, 64);
+            }
+            token = strtok(NULL, ":");
+            char value_str[64] = { 0 };
+            if (token) {
+                strncpy(value_str, token, 64);
+            }
+
+            char *endptr = NULL;
+            configs.address_to_overwrite
+                = (u16) strtoumax(address_str, &endptr, 0);
+            configs.value_to_overwrite
+                = (u8) strtoumax(value_str, &endptr, 0);
+            i += 1;
+        }
+        else {
+            strcpy(configs.file_path, argv[i]);
+        }
+    }
+    return configs;
 }
 
 void handle_input(bool *keys_down, int *last_key_pressed)
