@@ -30,7 +30,7 @@ make
 ./chiparsee.exe
 ```
 
-# How to Build Linux
+# How to Build (Linux)
 
 Follow the [instructions to install raylib in GNU Linux](https://github.com/raysan5/raylib/wiki/Working-on-GNU-Linux)
 Or Download the library files binaries and include them in a "lib" directory.
@@ -50,7 +50,9 @@ Runs the interpreter, instantly loading PROGRAM_PATH, if present
 
 Options:
     -m, --memory ADDRESS:VALUE
-        Sets VALUE at ram[ADDRESS], both VALUE and ADDRESS can be in hexadecimal, decimal, octal, and binary
+        Sets VALUE at ram[ADDRESS], both VALUE and ADDRESS can be in
+        hexadecimal (leading 0x), decimal, octal (leading 0)
+        and binary (leading 0b)
     -p, --platform PLATFORM
         specify the platform/mode the interpreter should run, possible values:
             originalChip8
