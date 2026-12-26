@@ -93,9 +93,11 @@ typedef struct {
 } Audio_data;
 
 typedef struct {
-    char platform[64];
     char file_path[512];
+    bool has_file_path;
+    char platform[64];
+    bool has_platform_selected;
     u16 address_to_overwrite;
     u8 value_to_overwrite;
-    bool is_used;
+    bool has_address_setter;
 } CLIconfigs;

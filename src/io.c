@@ -28,15 +28,17 @@ CLIconfigs parse_cli(int argc, char *argv[])
 {
     CLIconfigs configs = { 0 };
     if (argc == 1) {
-        configs.is_used = false;
+        configs.has_address_setter = false;
+        configs.has_platform_selected = false;
         return configs;
     }
-    configs.is_used = true;
 
     for (int i = 1; i < argc; i++) {
         printf("argv[%d]: %s\n", i, argv[i]);
         if (strcmp(argv[i], "-p") == 0) {
             strcpy(configs.platform, argv[i + 1]);
+            configs.has_platform_selected = true;
+
             i += 1;
         }
         else if (strcmp(argv[i], "--memory") == 0
@@ -61,10 +63,14 @@ CLIconfigs parse_cli(int argc, char *argv[])
                 = (u16) strtoumax(address_str, &endptr, 0);
             configs.value_to_overwrite
                 = (u8) strtoumax(value_str, &endptr, 0);
+
+            configs.has_address_setter = true;
+
             i += 1;
         }
         else {
             strcpy(configs.file_path, argv[i]);
+            configs.has_file_path = true;
         }
     }
     return configs;

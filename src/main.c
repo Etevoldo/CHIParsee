@@ -51,7 +51,7 @@ int main(int argc, char *argv[])
     AudioStream stream = init_audio();
     Audio_data audio_data = init_audio_vars(stream);
 
-    if (configs.is_used) {
+    if (configs.has_file_path) {
         is_extension_allowed(configs.file_path);
         load_file_path(configs.file_path);
     }
@@ -118,13 +118,12 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data,
     Program_data p_data;
     // Get data from the database
     if (!check_rom(hash, &p_data)) {
-        if (configs.is_used) {
-            // if platform was specified, copy it
+        // if platform was specified by the CLI, overwrite it
+        if (configs.has_platform_selected) {
             if (configs.platform[0] != '\0') {
                 strcpy(p_data.platform, configs.platform);
+                p_data.quirks = map_platform_quirks(configs.platform);
             }
-            p_data.quirks.platform = map_platform_enum(configs.platform);
-            p_data.quirks = map_platform_quirks(configs.platform);
         }
         sprintf(
             title,
@@ -160,7 +159,7 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data,
     gui_set_file_dropped(false);
 
     // memory overwrite
-    if (configs.is_used) {
+    if (configs.has_address_setter) {
         regs->ram[(u16) configs.address_to_overwrite]
             = (u8) configs.value_to_overwrite;
     }
