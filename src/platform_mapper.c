@@ -184,6 +184,15 @@ void free_program_data(Program_data *data)
 // maps a `plataform` name to a Quirk configuration
 Quirks map_platform_quirks(const char *platform)
 {
+    char platform_name[64] = { 0 };
+    if (strcmp(platform, "modernSuperchip") == 0) {
+        // treat modernChip8 as regular superchip for quirks
+        strncpy(platform_name, "superchip", 64);
+    }
+    else {
+        strncpy(platform_name, platform, 64);
+    }
+
     char *platforms_text = LoadFileText("resources/platforms.json");
     cJSON *platforms = cJSON_Parse(platforms_text);
     UnloadFileText(platforms_text);
@@ -192,7 +201,7 @@ Quirks map_platform_quirks(const char *platform)
     cJSON_ArrayForEach(platform_item, platforms) {
         cJSON *id = cJSON_GetObjectItemCaseSensitive(platform_item, "id");
         char *name = cJSON_GetStringValue(id);
-        if (strcmp(name, platform) == 0) {
+        if (strcmp(name, platform_name) == 0) {
             break; // platform_item is now pointing to the plataform desired
         }
     }
@@ -203,7 +212,7 @@ Quirks map_platform_quirks(const char *platform)
     cJSON *memoryIncrementByX
         = cJSON_GetObjectItemCaseSensitive(quirks_item, "memoryIncrementByX");
     cJSON *memoryLeaveIUnchanged
-        = cJSON_GetObjectItemCaseSensitive(quirks_item, 
+        = cJSON_GetObjectItemCaseSensitive(quirks_item,
             "memoryLeaveIUnchanged");
     cJSON *wrap
         = cJSON_GetObjectItemCaseSensitive(quirks_item, "wrap");
