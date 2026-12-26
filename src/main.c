@@ -92,10 +92,8 @@ int main(int argc, char *argv[])
     return 0;
 }
 
-void close_services(
-    AudioStream stream,
-    Image screen_image,
-    Texture screen_texture)
+void close_services(AudioStream stream, Image screen_image,
+                    Texture screen_texture)
 {
     CloseAudioDevice();
     UnloadTexture(screen_texture);
