@@ -35,17 +35,15 @@ CLIconfigs parse_cli(int argc, char *argv[])
 
     for (int i = 1; i < argc; i++) {
         printf("argv[%d]: %s\n", i, argv[i]);
-        if (strcmp(argv[i], "-p") == 0) {
+        if (!strcmp(argv[i], "-p") || !strcmp(argv[i], "--platform")) {
             strcpy(configs.platform, argv[i + 1]);
             configs.has_platform_selected = true;
 
             i += 1;
         }
-        else if (strcmp(argv[i], "--memory") == 0
-                 || strcmp(argv[i], "-m") == 0) {
-            char address_value_pair[64] = { 0 };
-            // sscanf(argv[i + 1], "%s:%s", address_str, value_str);
-            strncpy(address_value_pair, argv[i + 1], 64);
+        else if (!strcmp(argv[i], "-m") || !strcmp(argv[i], "-memory")) {
+            char address_value_pair[128] = { 0 };
+            strncpy(address_value_pair, argv[i + 1], 128);
 
             char address_str[64] = { 0 };
             char *token = strtok(address_value_pair, ":");
@@ -68,7 +66,7 @@ CLIconfigs parse_cli(int argc, char *argv[])
 
             i += 1;
         }
-        else {
+        else { // program file name
             strcpy(configs.file_path, argv[i]);
             configs.has_file_path = true;
         }
