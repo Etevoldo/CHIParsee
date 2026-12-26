@@ -115,36 +115,30 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data,
     file_checksum(gui_get_file_name(), hash);
     Program_data p_data;
     // Get data from the database
-    if (!check_rom(hash, &p_data)) {
-        // if platform was specified by the CLI, overwrite it
-        if (configs.has_platform_selected) {
-            if (configs.platform[0] != '\0') {
-                strcpy(p_data.platform, configs.platform);
-                p_data.quirks = map_platform_quirks(configs.platform);
-            }
-        }
-        sprintf(
-            title,
-            "CHIParsee: Running \"%s\" with \"%s\" configuration",
-            p_data.filename,
-            p_data.platform
-        );
-        SetWindowTitle(title);
-        gui_set_quirks(p_data.quirks);
+    if (check_rom(hash, &p_data) == 1) {
+        // Use Default Values in case it was not found
+        const char *default_platform = "xochip";
+
+        p_data.platform = malloc(strlen(default_platform) + 1);
+        strcpy(p_data.platform, default_platform);
+
+        p_data.filename = malloc(strlen(gui_get_file_name()) + 1);
+        strcpy(p_data.filename, gui_get_file_name());
+
+        p_data.quirks = map_platform_quirks(default_platform);
+
     }
-    // Use Default Values
-    else {
-        const char *defaultName = "xochip";
-        p_data.platform = malloc(strlen(defaultName) + 1);
-        strcpy(p_data.platform, defaultName);
-        p_data.quirks = map_platform_quirks(defaultName);
-        sprintf(title,
-                "CHIParsee: Running \"%s\" with \"%s\" configuration",
-                gui_get_file_name(),
-                defaultName);
-        SetWindowTitle(title);
-        gui_set_quirks(p_data.quirks);
+    // if platform was specified by the CLI, overwrite p_data
+    if (configs.has_platform_selected && (configs.platform[0] != '\0')) {
+        strcpy(p_data.platform, configs.platform);
+        p_data.quirks = map_platform_quirks(configs.platform);
     }
+
+    sprintf(title, "CHIParsee: Running \"%s\" with \"%s\" configuration",
+            p_data.filename, p_data.platform);
+
+    SetWindowTitle(title);
+    gui_set_quirks(p_data.quirks);
 
     *regs = init_regs(p_data.quirks.platform);
     *io = init_io();
