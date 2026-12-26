@@ -1,3 +1,4 @@
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,8 +22,8 @@
 typedef struct {
     char platform[512];
     char file_path[512];
-    int address_to_overwrite;
-    int value_to_overwrite;
+    u16 address_to_overwrite;
+    u8 value_to_overwrite;
     bool is_used;
 } CLIconfigs;
 
@@ -53,27 +54,27 @@ CLIconfigs parse_cli(int argc, char *argv[])
         }
         else if (strcmp(argv[i], "--memory") == 0
                  || strcmp(argv[i], "-m") == 0) {
-            // hexadecimal (lowercase) notation
-            if (strncmp(argv[i + 1], "0x", 2)) {
-                sscanf(argv[i + 1], "0x%x:%d",
-                       &configs.address_to_overwrite,
-                       &configs.value_to_overwrite);
-                i += 1;
+            char address_value_pair[64] = { 0 };
+            // sscanf(argv[i + 1], "%s:%s", address_str, value_str);
+            strncpy(address_value_pair, argv[i + 1], 64);
+
+            char address_str[64] = { 0 };
+            char *token = strtok(address_value_pair, ":");
+            if (token) {
+                strncpy(address_str, token, 64);
             }
-            // hexadecimal (uppercase) notation
-            else if (strncmp(argv[i + 1], "0X", 2)) {
-                sscanf(argv[i + 1], "0X%X:%d",
-                       &configs.address_to_overwrite,
-                       &configs.value_to_overwrite);
-                i += 1;
+            token = strtok(NULL, ":");
+            char value_str[64] = { 0 };
+            if (token) {
+                strncpy(value_str, token, 64);
             }
-            // decimal
-            else {
-                sscanf(argv[i + 1], "%d:%d",
-                       &configs.address_to_overwrite,
-                       &configs.value_to_overwrite);
-                i += 1;
-            }
+
+            char *endptr = NULL;
+            configs.address_to_overwrite
+                = (u16) strtoumax(address_str, &endptr, 0);
+            configs.value_to_overwrite
+                = (u8) strtoumax(value_str, &endptr, 0);
+            i += 1;
         }
         else {
             strcpy(configs.file_path, argv[i]);
@@ -216,7 +217,7 @@ void init_emu(IO *io, Regs *regs, AudioStream *stream, Audio_data *audio_data,
 
     // memory overwrite
     if (configs.is_used) {
-        regs->ram[(u16) configs.address_to_overwrite - 1]
+        regs->ram[(u16) configs.address_to_overwrite]
             = (u8) configs.value_to_overwrite;
     }
 
