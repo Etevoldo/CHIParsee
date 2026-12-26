@@ -193,11 +193,8 @@ void clear_display(IO *io, u8 selected_planes)
     }
 }
 
-void scroll(
-        IO *io,
-        u8 selected_planes,
-        int amount,
-        void (*scroll_plane)(bool *, int))
+void scroll(IO *io, u8 selected_planes, int amount,
+            void (*scroll_plane)(bool *, int))
 {
     if ((selected_planes & 1) == 1) {
         scroll_plane(io->display01, amount);

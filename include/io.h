@@ -9,13 +9,10 @@ bool drawPixel(int x, int y, bool isBitOn, bool display[]);
 void clear_display(IO *io, u8 selected_planes);
 CLIconfigs parse_cli(int argc, char *argv[]);
 
-void scroll(
-        IO *io,
-        u8 selected_planes,
-        int amount,
-        void (*scroll_plane)(bool *, int));
-
+void scroll(IO *io, u8 selected_planes, int amount,
+            void (*scroll_plane)(bool *, int));
 void scroll_up(bool display[], int amount);
 void scroll_left(bool display[], int amount);
 void scroll_right(bool display[], int amount);
 void scroll_down(bool display[], int amount);
+
